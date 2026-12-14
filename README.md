@@ -1,7 +1,38 @@
-# Hibiscus Bankimport
+# Hibiscus-Bankimport
 
-Plugin fuer Hibiscus (Jameica): Umsaetze von Banken importieren, die keine brauchbare Schnittstelle (FinTS/HBCI) anbieten, z. B. Kreditkartenkonten. Import aus xlsx/CSV mit Vorschau und Kategoriezuordnung.
+Plugin für [Hibiscus](https://www.willuhn.de/products/hibiscus/) (Jameica). **Stand: Version 0.1, Hülle.** Der Menüpunkt "Bankimport" ist da und zeigt eine Platzhalterseite; der Import selbst folgt (siehe [docs/KONZEPT.md](docs/KONZEPT.md)).
 
-Status: im Aufbau. Signatur-Zertifikat ist eingecheckt, das Plugin selbst folgt.
+Wofür: Banken ohne brauchbare Schnittstelle (FinTS/HBCI), zum Beispiel Kreditkartenkonten, lassen sich nicht über Hibiscus abrufen. Das Plugin liest deren Umsatzdateien (Excel, CSV) und legt die Buchungen als Umsätze auf einem Offline-Konto in Hibiscus an. Kategorien, Auswertung und Steuer behandeln sie dann wie jeden anderen Umsatz. Das Plugin braucht nie Zugangsdaten der Bank, es liest nur eine Datei.
 
-Hinweis: In diesem Repository liegen nur Code und erfundene Beispieldaten, nie echte Kontodaten.
+## Installation
+
+In Jameica unter "Datei > Einstellungen > Plugins > Repositories" diese Adresse eintragen (sie enthält auch Hibiscus-Auswertung, Hibiscus-Depot und Hibiscus-Steuer):
+
+```
+https://toast-kuchen.github.io/hibiscus-auswertung
+```
+
+Danach erscheint das Plugin unter "Verfügbare Plugins". Es gibt auch eine eigene Adresse nur für dieses Plugin: `https://toast-kuchen.github.io/hibiscus-bankimport`. Voraussetzung: Jameica 2.12 oder neuer mit Hibiscus 2.12 oder neuer.
+
+Updates: Jameica, Plugin-Fenster, Reiter "Updates". Das Plugin ist signiert; beim ersten Mal fragt Jameica nach dem Herausgeber-Zertifikat (Fingerabdruck vergleichen), siehe [docs/SIGNIEREN.md](docs/SIGNIEREN.md).
+
+## Bauen und testen
+
+Das Plugin wird bei jedem Push auf `main` von einer GitHub-Aktion gebaut und über GitHub Pages veröffentlicht (einmalig nötig: Einstellungen > Pages > Source "GitHub Actions"). Lokal:
+
+```
+git clone --depth 1 https://github.com/willuhn/jameica.git
+git clone --depth 1 https://github.com/willuhn/hibiscus.git
+tools/run-tests.sh
+JAMEICA_SRC=../jameica HIBISCUS_SRC=../hibiscus VERSION=0.1.0 tools/build-plugin.sh
+```
+
+Das Ergebnis liegt in `build/site`. Die Version ergibt sich aus `plugin/VERSION` plus der Laufnummer der Aktion.
+
+## Regeln für dieses Repository
+
+- Es ist öffentlich: nur Code und **erfundene** Beispieldaten, nie echte Konto-, Karten-, Betrags- oder Händlerdaten.
+- Java-Quelltexte nur ASCII (Umlaute als `\uXXXX`); `tools/run-tests.sh` prüft das.
+- Der private Signierschlüssel kommt nie ins Repository (`signing/*.key` steht in `.gitignore`).
+
+Lizenz: GPL v2.

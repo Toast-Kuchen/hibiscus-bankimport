@@ -1,0 +1,26 @@
+# Hibiscus-Bankimport: Konzept
+
+Stand: Hülle (Version 0.1). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
+
+## Ziel
+
+Umsätze von Banken, die Hibiscus nicht per FinTS abrufen kann, sollen trotzdem als echte Hibiscus-Umsätze erscheinen, damit Kategorien, Auswertungen (Hibiscus-Auswertung) und Steuer (Hibiscus-Steuer) ohne Änderung funktionieren. Erster Fall ist eine Kreditkarte, deren Online-Banking nur eine Excel-Datei anbietet. Weitere Banken kommen als zusätzliche Leser (Profile) dazu.
+
+## Aufbau
+
+- **Ein Schreiber, viele Leser.** Je Bank liest ein Leser die Datei über die Spaltenüberschriften (nicht über feste Positionen) und liefert eine neutrale Buchungsliste plus Kopfdaten (Stand, Kontostand). Ein gemeinsamer Schreiber legt daraus Umsätze in einem **vom Benutzer gewählten Offline-Konto** an. Das Plugin legt keine Konten still an.
+- **Offline-Konto ohne IBAN.** Hat das Offline-Konto eine IBAN und trägt ein Umsatz eines Online-Kontos genau diese IBAN als Gegenkonto, legt Hibiscus selbst eine Gegenbuchung an. Importierte Aufladungen würden dann doppelt gezählt. Deshalb Kontoart "Kreditkartenkonto" oder passend, aber ohne IBAN.
+- **Wiederholbar.** Schlüssel je Buchung ist die Referenznummer der Bank. Überlappende Dateien sind unschädlich; eine vorgemerkte Buchung wird beim nächsten Import durch die abgerechnete mit gleicher Referenz ersetzt, nicht doppelt gespeichert.
+- **Vorschau vor dem Schreiben.** Neu, geändert, unverändert und Hinweise werden gezeigt; geschrieben wird erst nach Bestätigung, danach folgt eine Meldung mit Zahlen.
+- **Saldo.** Steht der Kontostand im Dateikopf, wird er mit der Summe der Buchungen verglichen und bei Abweichung gemeldet.
+
+## Kategorien
+
+Hibiscus ordnet einen Umsatz einer Kategorie zu, wenn er fest zugeordnet ist oder das Muster der Kategorie passt. Das Plugin füllt Name des Gegenkontos und Verwendungszweck sinnvoll, damit vorhandene Muster greifen. In der Vorschau steht je Buchung eine vorgeschlagene Kategorie: aus einem passenden Muster, aus früheren Zuordnungen desselben Händlers (vom Plugin gemerkt) oder "offen" mit Auswahl aus dem Kategoriebaum. Muster in Hibiscus ändert das Plugin nur auf ausdrücklichen Wunsch.
+
+## Grenzen
+
+- Es liest nur lokale Dateien. Kein Netz, keine Zugangsdaten, keine Zugriffe auf Bankportale.
+- Keine KI im Plugin, keine Kosten.
+- Es ersetzt keine Steuersoftware und keine Buchhaltung.
+- Die Oberfläche läuft nur in einem echten Jameica; die Logik hat Tests mit erfundenen Daten auf einer Speicher-Datenbank.
