@@ -71,13 +71,15 @@ public class CashPanel
 
     Container knoepfe = new SimpleContainer(this.comp);
     ButtonArea buttons = new ButtonArea();
-    buttons.addButton("Aktualisieren", new Action()
-    {
-      public void handleAction(Object context) throws ApplicationException
-      {
-        aktualisiere();
-      }
-    });
+    buttons.addButton(new HilfeButton("Aktualisieren",
+        "Liest die Konten und das Cash neu ein, zum Beispiel nach einem Import oder nach einem neuen Abruf im Depot-Plugin.",
+        new Action()
+        {
+          public void handleAction(Object context) throws ApplicationException
+          {
+            aktualisiere();
+          }
+        }));
     knoepfe.addButtonArea(buttons);
 
     this.folder = new TabFolder(this.comp, SWT.NONE);

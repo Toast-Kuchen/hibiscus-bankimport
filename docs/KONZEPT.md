@@ -1,6 +1,6 @@
 # Hibiscus-Bankimport: Konzept
 
-Stand: Version 0.4 (Cash-Seite "Banken und Depot-Cash" mit Torte und Gesamtsumme ist da, der Import fehlt noch). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
+Stand: Version 0.5 (Cash-Seite "Banken und Depot-Cash" mit Torte und Gesamtsumme; PDF-Leser und Kontoprüfung für die easybank-Kreditkarte sind da, das Schreiben der Umsätze folgt in 0.6). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
 
 ## Ziel
 
@@ -14,6 +14,12 @@ Der Menüpunkt zeigt alles Cash und alle Offline-Konten an einer Stelle, damit C
 ### Verteilung und Gesamtsumme (ab 0.3)
 
 Oben steht das gesamte Cash: das Cash der Depots (je Depot der neueste echte Abruf oder Import, nur in Euro und nur wenn es sich von den Papieren trennen lässt) plus die Salden der Offline-Konten in Euro; Konten im Minus werden abgezogen. Der Reiter *Verteilung* zeigt dieselben Stücke als Torte mit Legende. Regeln, nichts wird geschätzt oder umgerechnet: Ein Konto im Minus (zum Beispiel eine Kreditkarte) hat kein Stück der Torte, denn eine Torte kann nichts Negatives zeigen; es bleibt aber im Cash (ab 0.4): Das gesamte Cash oben zieht seinen Saldo ab, in der Aufteilung darunter steht „Konten im Minus“, und ein Hinweis nennt das Konto mit Saldo und das Cash ohne diese Konten. Die Anteile der Torte beziehen sich auf das positive Cash (ohne die Konten im Minus). Im Cockpit bleibt die Kreditkarte ein eigenes Konto. Konten in anderer Währung als Euro fehlen mit Hinweis (Umrechnung folgt). Konten, deren Saldo kein Cash ist (Wertpapierdepot, Fonds-Depot, Darlehen, Bausparvertrag, Versicherung), bleiben draußen und stehen ebenfalls im Hinweis. Saldo 0 oder ohne Saldo erscheint nirgends. Depots heißen in der Torte wie im Cockpit "<Depot> Cash".
+
+## easybank-Kreditkarte per PDF (ab 0.5)
+
+Die Bank bietet monatlich einen PDF-Kontoauszug mit echtem Text. Das Plugin liest ihn mit dem PDF-Leser (PDFBox), den Hibiscus selbst mitbringt; es bringt keine eigene Kopie mit. Gelesen wird nur der Bereich zwischen "Alter Saldo vom" und "Neuer Saldo am"; der Abschnitt "Zahlplan" dahinter wiederholt Umsätze und bleibt draußen. Jede Zeile wird erkannt (Kartenbuchung mit Land und Kartennetz, Fremdwährung mit Originalbetrag und Kurs, Erstattung, Aufladung unter "Sonstige Umsätze"); was nicht erkannt wird, steht als Hinweis da. Sicherheitsnetz sind die Kontrollen: Alter Saldo plus Summe der Buchungen muss den Neuen Saldo ergeben, Kreditrahmen plus Neuer Saldo den Verfügungsrahmen, und mehrere Auszüge müssen lückenlos und überschneidungsfrei aneinander anschließen (Neuer Saldo gleich folgender Alter Saldo). Ein Auszug mit unstimmiger Kontrolle wird gezeigt, aber markiert.
+
+Das Plugin sucht unter den Offline-Konten das passende (gleiche Kontonummer, Endung der IBAN oder "easy" im Namen) und bewertet jedes Konto: leer, schließt der Saldo an den Alten Saldo an, stehen die Umsätze vielleicht schon drin. Findet es keines, wird der Knopf "Konto anlegen" aktiv; er fragt nach und legt ein Kreditkartenkonto ohne IBAN an, mit Kontonummer und Bankleitzahl aus dem PDF. Nichts geschieht ohne Rückfrage, und die PDFs werden nur gelesen.
 
 ## Aufbau
 

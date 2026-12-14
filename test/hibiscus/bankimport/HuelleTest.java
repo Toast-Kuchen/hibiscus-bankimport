@@ -58,15 +58,19 @@ public class HuelleTest
     pruefe(new File(root, "plugin/src/" + klasse.replace('.', '/') + ".java").isFile(), "Plugin-Klasse vorhanden: " + klasse);
 
     NodeList items = plugin.getElementsByTagNameNS("*", "item");
-    pruefe(items.getLength() == 1, "genau ein Navigationseintrag");
-    Element item = (Element) items.item(0);
-    String aktion = item.getAttribute("action");
-    pruefe(new File(root, "plugin/src/" + aktion.replace('.', '/') + ".java").isFile(), "Aktion vorhanden: " + aktion);
+    pruefe(items.getLength() == 2, "zwei Navigationseintraege (Hauptseite und der PDF-Import darunter)");
+    for (int i = 0; i < items.getLength(); ++i)
+    {
+      Element item = (Element) items.item(i);
+      String aktion = item.getAttribute("action");
+      pruefe(new File(root, "plugin/src/" + aktion.replace('.', '/') + ".java").isFile(), "Aktion vorhanden: " + aktion);
+      String icon = item.getAttribute("icon-close");
+      pruefe(icon.endsWith(".png"), "Icon ist eine PNG-Datei: " + icon);
+      for (String sub : new String[] { "", "150/", "200/", "300/" })
+        pruefe(new File(root, "plugin/resources/img/" + sub + icon).isFile(), "Icon vorhanden: img/" + sub + icon);
+    }
+    pruefe(((Element) items.item(1)).getParentNode() == items.item(0), "der PDF-Import steht unter der Hauptseite");
 
-    String icon = item.getAttribute("icon-close");
-    pruefe(icon.endsWith(".png"), "Icon ist eine PNG-Datei: " + icon);
-    for (String sub : new String[] { "", "150/", "200/", "300/" })
-      pruefe(new File(root, "plugin/resources/img/" + sub + icon).isFile(), "Icon vorhanden: img/" + sub + icon);
 
     String version = new String(Files.readAllBytes(new File(root, "plugin/VERSION").toPath()), StandardCharsets.US_ASCII).trim();
     pruefe(version.matches("\\d+\\.\\d+"), "VERSION hat die Form Haupt.Neben: " + version);

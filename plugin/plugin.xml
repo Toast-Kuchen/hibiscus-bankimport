@@ -20,6 +20,8 @@
   </classfinder>
 
   <navigation>
-    <item id="hibiscus.bankimport.navi" name="Banken und Depot-Cash" icon-close="hibiscus-bankimport.png" action="hibiscus.bankimport.gui.BankimportOpen" />
+    <item id="hibiscus.bankimport.navi" name="Banken und Depot-Cash" icon-close="hibiscus-bankimport.png" action="hibiscus.bankimport.gui.BankimportOpen">
+      <item id="hibiscus.bankimport.navi.easybank" name="easyBank-Import (PDF)" icon-close="hibiscus-bankimport.png" action="hibiscus.bankimport.gui.EasybankOpen" />
+    </item>
   </navigation>
 </plugin>
