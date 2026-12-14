@@ -1,6 +1,6 @@
 # Hibiscus-Bankimport: Konzept
 
-Stand: Version 0.3 (Cash-Seite "Banken und Depot-Cash" mit Torte und Gesamtsumme ist da, der Import fehlt noch). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
+Stand: Version 0.4 (Cash-Seite "Banken und Depot-Cash" mit Torte und Gesamtsumme ist da, der Import fehlt noch). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
 
 ## Ziel
 
@@ -13,7 +13,7 @@ Der Menüpunkt zeigt alles Cash und alle Offline-Konten an einer Stelle, damit C
 
 ### Verteilung und Gesamtsumme (ab 0.3)
 
-Oben steht das gesamte Cash: das Cash der Depots (je Depot der neueste echte Abruf oder Import, nur in Euro und nur wenn es sich von den Papieren trennen lässt) plus die Salden der Offline-Konten mit positivem Saldo in Euro. Der Reiter *Verteilung* zeigt dieselben Stücke als Torte mit Legende. Regeln, nichts wird geschätzt oder umgerechnet: Ein Konto im Minus (zum Beispiel eine Kreditkarte) hat kein Stück und zählt nicht in der Summe, steht aber mit Saldo in einem Hinweis, dazu die Summe mit diesen Konten. Konten in anderer Währung als Euro fehlen mit Hinweis (Umrechnung folgt). Konten, deren Saldo kein Cash ist (Wertpapierdepot, Fonds-Depot, Darlehen, Bausparvertrag, Versicherung), bleiben draußen und stehen ebenfalls im Hinweis. Saldo 0 oder ohne Saldo erscheint nirgends. Depots heißen in der Torte wie im Cockpit "<Depot> Cash".
+Oben steht das gesamte Cash: das Cash der Depots (je Depot der neueste echte Abruf oder Import, nur in Euro und nur wenn es sich von den Papieren trennen lässt) plus die Salden der Offline-Konten in Euro; Konten im Minus werden abgezogen. Der Reiter *Verteilung* zeigt dieselben Stücke als Torte mit Legende. Regeln, nichts wird geschätzt oder umgerechnet: Ein Konto im Minus (zum Beispiel eine Kreditkarte) hat kein Stück der Torte, denn eine Torte kann nichts Negatives zeigen; es bleibt aber im Cash (ab 0.4): Das gesamte Cash oben zieht seinen Saldo ab, in der Aufteilung darunter steht „Konten im Minus“, und ein Hinweis nennt das Konto mit Saldo und das Cash ohne diese Konten. Die Anteile der Torte beziehen sich auf das positive Cash (ohne die Konten im Minus). Im Cockpit bleibt die Kreditkarte ein eigenes Konto. Konten in anderer Währung als Euro fehlen mit Hinweis (Umrechnung folgt). Konten, deren Saldo kein Cash ist (Wertpapierdepot, Fonds-Depot, Darlehen, Bausparvertrag, Versicherung), bleiben draußen und stehen ebenfalls im Hinweis. Saldo 0 oder ohne Saldo erscheint nirgends. Depots heißen in der Torte wie im Cockpit "<Depot> Cash".
 
 ## Aufbau
 

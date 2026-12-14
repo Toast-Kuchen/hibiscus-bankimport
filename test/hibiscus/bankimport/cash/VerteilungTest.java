@@ -49,6 +49,14 @@ public class VerteilungTest
     return new Object[] {Integer.valueOf(nr), name, "Beispielbank", "CSV"};
   }
 
+  private static List<KontoZeile> nurDollar()
+  {
+    List<KontoZeile> l = new ArrayList<KontoZeile>();
+    l.add(konto("Beispiel Dollar", "52.52", "USD", true));
+    l.add(konto("Beispiel Wertpapierdepot", "1088.88", "EUR", false));
+    return l;
+  }
+
   private static KontoZeile konto(String name, String saldo, String waehrung, boolean cash)
   {
     return new KontoZeile(name, "Beispielart", saldo == null ? null : b(saldo), new Date(), waehrung, cash);
@@ -96,6 +104,10 @@ public class VerteilungTest
         && v.getSummeKonten().compareTo(b("96.43")) == 0 && v.getAnzahlKonten() == 1);
     pruefe("Konto im Minus steht nicht in der Torte, aber in der Liste", v.getImMinus().size() == 1 && "Beispiel Minus".equals(v.getImMinus().get(0).getName()));
     pruefe("Summe der Konten im Minus -31.17, Summe mit Minus 653.15", v.getSummeImMinus().compareTo(b("-31.17")) == 0 && v.getSummeMitMinus().compareTo(b("653.15")) == 0);
+    pruefe("gesamtes Cash 653.15: die Kreditkarte im Minus bleibt im Cash und zieht ab, die Torte-Summe bleibt 684.32",
+        v.getGesamt().compareTo(b("653.15")) == 0 && v.getSumme().compareTo(b("684.32")) == 0 && v.isGesamtBekannt());
+    pruefe("Anteil bezieht sich auf das Positive, nicht auf das gesamte Cash (60.26, nicht 63.12)",
+        v.anteil(b("412.34")).compareTo(b("60.26")) == 0 && v.anteil(b("412.34")).compareTo(b("63.12")) != 0);
     pruefe("Dollar-Konto steht in der Liste der Fremdwaehrung, nicht in der Summe", v.getFremdwaehrung().size() == 1 && "Beispiel Dollar".equals(v.getFremdwaehrung().get(0).getName()));
     pruefe("Wertpapierdepot und Darlehen sind kein Cash: beide in der Liste, das Darlehen nicht als Konto im Minus",
         v.getKeinCash().size() == 2 && v.getImMinus().size() == 1);
@@ -126,6 +138,10 @@ public class VerteilungTest
     CashVerteilung m = CashVerteilung.berechne(null, nurMinus);
     pruefe("nur ein Konto im Minus: keine Torte, Summe 0, mit Minus -12.51", m.getStuecke().size() == 0 && m.getSumme().signum() == 0
         && m.getSummeMitMinus().compareTo(b("-12.51")) == 0);
+    pruefe("nur ein Konto im Minus: gesamtes Cash -12.51 und bekannt", m.getGesamt().compareTo(b("-12.51")) == 0 && m.isGesamtBekannt());
+    pruefe("nur Depots ohne Konto im Minus: gesamtes Cash 587.89 und bekannt", leer.isGesamtBekannt() && leer.getGesamt().compareTo(b("587.89")) == 0);
+    pruefe("ohne alles ist das gesamte Cash nicht bekannt", !nichts.isGesamtBekannt() && nichts.getGesamt().signum() == 0);
+    pruefe("Konten in Dollar oder ohne Cash machen das gesamte Cash nicht bekannt", !CashVerteilung.berechne(null, nurDollar()).isGesamtBekannt());
 
     // der Standardkonstruktor von KontoZeile zaehlt als Cash
     pruefe("KontoZeile ohne Angabe zaehlt als Cash", new KontoZeile("X", null, b("1.00"), null, null).isZaehltAlsCash());

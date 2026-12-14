@@ -12,8 +12,10 @@ import java.util.List;
  * Offline-Konten von Hibiscus, jeweils in Euro. Daraus entsteht die Torte und die Gesamtsumme. Nichts wird geschaetzt und nichts
  * umgerechnet:
  * <ul>
- * <li>Ein Konto im Minus (zum Beispiel eine Kreditkarte mit offener Abrechnung) hat kein Stueck der Torte und zaehlt nicht in der
- * Summe; es steht mit seinem Saldo in einer eigenen Liste, und es gibt die Summe mit diesen Konten dazu.</li>
+ * <li>Ein Konto im Minus (zum Beispiel eine Kreditkarte mit offener Abrechnung) hat kein Stueck der Torte, denn eine Torte kann nichts
+ * Negatives zeigen. Es bleibt aber im Cash: Das gesamte Cash ({@link #getGesamt()}) zieht seinen Saldo ab. Die Stuecke der Torte und ihre
+ * Anteile ({@link #getSumme()}, {@link #anteil(BigDecimal)}) beziehen sich nur auf das Positive. Das Konto steht mit seinem Saldo in einer
+ * eigenen Liste.</li>
  * <li>Ein Konto in anderer Waehrung als Euro und ein Konto, dessen Saldo kein Cash ist (Wertpapierdepot, Darlehen, Bausparvertrag,
  * Versicherung), bleibt draussen und steht in einer Liste, damit man sieht, was fehlt.</li>
  * <li>Ein Konto mit Saldo 0 erscheint nirgends.</li>
@@ -133,7 +135,7 @@ public class CashVerteilung
     return this.stuecke;
   }
 
-  /** @return das Cash aller Stuecke zusammen (ohne Konten im Minus), in Euro; 0, wenn es keins gibt. */
+  /** @return das Cash aller Stuecke der Torte zusammen (ohne Konten im Minus), in Euro; 0, wenn es keins gibt. Basis der Anteile. */
   public BigDecimal getSumme()
   {
     return this.summe;
@@ -161,7 +163,7 @@ public class CashVerteilung
     return this.anzahlKonten;
   }
 
-  /** @return Konten in Euro mit negativem Saldo; sie stehen nicht in der Torte und nicht in der Summe. */
+  /** @return Konten in Euro mit negativem Saldo; sie stehen nicht in der Torte, ziehen aber vom gesamten Cash ab. */
   public List<KontoZeile> getImMinus()
   {
     return this.imMinus;
@@ -173,10 +175,25 @@ public class CashVerteilung
     return this.summeImMinus;
   }
 
-  /** @return die Summe, wenn die Konten im Minus mit ihrem Saldo davon abgezogen werden. */
+  /** @return die Summe der Torte, wenn die Konten im Minus mit ihrem Saldo davon abgezogen werden. */
   public BigDecimal getSummeMitMinus()
   {
     return this.summe.add(this.summeImMinus);
+  }
+
+  /**
+   * @return das gesamte Cash: Depot-Cash plus Offline-Konten, davon abgezogen die Konten im Minus (zum Beispiel eine Kreditkarte). Kann
+   *         negativ sein, wenn es nur Konten im Minus gibt.
+   */
+  public BigDecimal getGesamt()
+  {
+    return getSummeMitMinus();
+  }
+
+  /** @return ob es ueberhaupt ein Cash gibt, das in die Summe eingeht: ein Stueck der Torte oder ein Konto im Minus. */
+  public boolean isGesamtBekannt()
+  {
+    return this.stuecke.size() > 0 || this.imMinus.size() > 0;
   }
 
   /** @return Konten mit Saldo in anderer Waehrung als Euro; sie fehlen in der Torte (Umrechnung folgt). */

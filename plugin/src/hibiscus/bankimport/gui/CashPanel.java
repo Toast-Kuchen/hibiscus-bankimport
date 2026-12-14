@@ -94,8 +94,9 @@ public class CashPanel
 
     TabGroup tabVerteilung = new TabGroup(this.folder, "Verteilung", true);
     this.torte = new Torte();
-    tabVerteilung.addText("Anteil jedes Depot-Cash und jedes Offline-Kontos am gesamten Cash. Konten im Minus, in anderer W\u00e4hrung als Euro und "
-        + "Konten, deren Saldo kein Cash ist, stehen nicht in der Torte (siehe die Hinweise oben).", true);
+    tabVerteilung.addText("Anteil jedes Depot-Cash und jedes Offline-Kontos am positiven Cash. Konten im Minus ziehen vom gesamten Cash oben ab, "
+        + "stehen aber nicht in der Torte; Konten in anderer W\u00e4hrung als Euro und Konten, deren Saldo kein Cash ist, fehlen ganz "
+        + "(siehe die Hinweise oben).", true);
     tabVerteilung.addPart(this.torte);
 
     TabGroup tabUebersicht = new TabGroup(this.folder, "\u00dcbersicht", true);
@@ -268,8 +269,8 @@ public class CashPanel
 
     CashUebersicht u = CashUebersicht.berechne(depots, new Date());
     CashVerteilung v = CashVerteilung.berechne(depotPluginDa ? u : null, konten);
-    if (v.getStuecke().size() > 0)
-      this.gesamt.setText("Cash gesamt:  " + Formate.zahl(v.getSumme()) + " EUR");
+    if (v.isGesamtBekannt())
+      this.gesamt.setText("Cash gesamt:  " + Formate.zahl(v.getGesamt()) + " EUR");
     else
       this.gesamt.setText("Cash gesamt:  noch kein Cash bekannt");
     StringBuilder teile = new StringBuilder();
@@ -283,11 +284,14 @@ public class CashPanel
     if (v.getAnzahlKonten() > 0)
       teile.append(",  Offline-Konten ").append(Formate.zahl(v.getSummeKonten())).append(" EUR (").append(v.getAnzahlKonten())
           .append(v.getAnzahlKonten() == 1 ? " Konto)" : " Konten)");
+    if (v.getImMinus().size() > 0)
+      teile.append(",  Konten im Minus ").append(Formate.zahl(v.getSummeImMinus())).append(" EUR (").append(v.getImMinus().size())
+          .append(v.getImMinus().size() == 1 ? " Konto, abgezogen)" : " Konten, abgezogen)");
     this.aufteilung.setText(teile.toString());
 
     if (v.getImMinus().size() > 0)
-      hinweisListe.add("Im Minus, nicht in Torte und Summe: " + kontenListe(v.getImMinus()) + ". Mit diesen Konten w\u00e4re das Cash "
-          + Formate.zahl(v.getSummeMitMinus()) + " EUR.");
+      hinweisListe.add("Im Minus, vom Cash abgezogen, aber nicht in der Torte (sie zeigt nur Positives): " + kontenListe(v.getImMinus())
+          + ". Ohne diese Konten w\u00e4re das Cash " + Formate.zahl(v.getSumme()) + " EUR.");
     if (v.getFremdwaehrung().size() > 0)
       hinweisListe.add("In anderer W\u00e4hrung, nicht in Torte und Summe (Umrechnung folgt): " + kontenListe(v.getFremdwaehrung()) + ".");
     if (v.getKeinCash().size() > 0)
