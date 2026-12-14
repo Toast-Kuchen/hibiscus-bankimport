@@ -29,6 +29,9 @@ import hibiscus.bankimport.cash.CashVerlauf;
 import hibiscus.bankimport.cash.DepotCashLeser;
 import hibiscus.bankimport.cash.KontoZeile;
 import hibiscus.bankimport.cash.Punkt;
+import hibiscus.bankimport.kategorien.KategorieKnoten;
+import hibiscus.bankimport.kategorien.KategorieQuelle;
+import hibiscus.bankimport.kategorien.Kategorien;
 
 /**
  * Die Seite "Banken und Depot-Cash": Oben steht das gesamte Cash (Depots und Offline-Konten), darunter drei Reiter. *Verteilung*: die
@@ -48,6 +51,9 @@ public class CashPanel
   private final TablePart staendeTabelle;
   private final Diagramm diagramm;
   private final Torte torte;
+  private final KategorienBaum kategorienBaum;
+  private final Label kategorienHinweis;
+  private final KategorieQuelle kategorieQuelle = new HibiscusKategorien();
 
   /** @param parent das Element, in das die Seite kommt (Gittermuster mit einer Spalte). */
   public CashPanel(Composite parent)
@@ -72,7 +78,7 @@ public class CashPanel
     Container knoepfe = new SimpleContainer(this.comp);
     ButtonArea buttons = new ButtonArea();
     buttons.addButton(new HilfeButton("Aktualisieren",
-        "Liest die Konten und das Cash neu ein, zum Beispiel nach einem Import oder nach einem neuen Abruf im Depot-Plugin.",
+        "Liest die Konten, das Cash und die Kategorien neu ein, zum Beispiel nach einem Import oder nach einem neuen Abruf im Depot-Plugin.",
         new Action()
         {
           public void handleAction(Object context) throws ApplicationException
@@ -159,6 +165,47 @@ public class CashPanel
     tabStaende.addText("Alle gespeicherten St\u00e4nde der Depots. Das Cash ist der Teil der Summe, der nicht in Papieren steckt. Bei Nachtr\u00e4gen, "
         + "St\u00e4nden von Hand und Berichten nur mit der Summe l\u00e4sst es sich nicht trennen.", true);
     tabStaende.addPart(this.staendeTabelle);
+
+    TabGroup tabKategorien = new TabGroup(this.folder, "Kategorien", true);
+    tabKategorien.addText("Die Kategorien aus Hibiscus (Einstellungen: Umsatzkategorien), so wie sie dort jetzt stehen. Es gibt nur diesen einen Baum f\u00fcr alle "
+        + "Plugins; hier wird er nur gelesen, ge\u00e4ndert wird er in Hibiscus. Die Zuordnung von Buchungen und H\u00e4ndlern zu Kategorien folgt sp\u00e4ter.", true);
+    this.kategorienHinweis = new Label(tabKategorien.getComposite(), SWT.WRAP);
+    GridData kd = new GridData(GridData.FILL_HORIZONTAL);
+    kd.widthHint = 400;
+    this.kategorienHinweis.setLayoutData(kd);
+    this.kategorienBaum = new KategorienBaum();
+    tabKategorien.addPart(this.kategorienBaum);
+    ButtonArea katButtons = new ButtonArea();
+    katButtons.addButton(new HilfeButton("Kategorien neu einlesen",
+        "Liest den Kategoriebaum frisch aus Hibiscus, zum Beispiel nachdem dort eine Kategorie angelegt, umbenannt oder verschoben wurde.",
+        new Action()
+        {
+          public void handleAction(Object context) throws ApplicationException
+          {
+            kategorienLesen();
+          }
+        }));
+    tabKategorien.addButtonArea(katButtons);
+  }
+
+  /** Liest den Kategoriebaum aus Hibiscus neu und zeigt ihn. Muss im Oberfl\u00e4chen-Thread laufen. */
+  public void kategorienLesen()
+  {
+    if (this.comp.isDisposed())
+      return;
+    try
+    {
+      List<KategorieKnoten> wurzeln = Kategorien.bauen(this.kategorieQuelle.lesen());
+      this.kategorienBaum.zeige(wurzeln);
+      int n = Kategorien.alle(wurzeln).size();
+      this.kategorienHinweis.setText(n == 0 ? "In Hibiscus gibt es noch keine Kategorien." : n + (n == 1 ? " Kategorie" : " Kategorien") + " gelesen.");
+    }
+    catch (Exception e)
+    {
+      Logger.error("hibiscus.bankimport: unable to read categories", e);
+      this.kategorienHinweis.setText("Die Kategorien konnten nicht gelesen werden: " + e.getMessage());
+    }
+    this.comp.layout(true, true);
   }
 
   /** Eine Zeile der Tabelle "Gespeicherte Staende". */
@@ -367,6 +414,7 @@ public class CashPanel
         linien.add(0, Diagramm.linie("Summe", CashVerlauf.gesamt(reihen), new int[] {0x20, 0x20, 0x20}, true));
       this.diagramm.setze("Depot-Cash im Verlauf (Euro, Stand bis zum n\u00e4chsten gespeicherten Stand)", linien);
       Tabellen.spaltenAnpassen(this.folder);
+      kategorienLesen();
     }
     catch (Exception e)
     {
