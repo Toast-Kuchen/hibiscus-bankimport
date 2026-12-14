@@ -5,7 +5,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.layout.GridData;
@@ -31,8 +33,10 @@ import de.willuhn.util.ApplicationException;
 import hibiscus.bankimport.easybank.Auszug;
 import hibiscus.bankimport.easybank.AuszugDatei;
 import hibiscus.bankimport.easybank.AuszugKette;
+import hibiscus.bankimport.easybank.AuszugRegister;
 import hibiscus.bankimport.easybank.Buchung;
 import hibiscus.bankimport.easybank.Geld;
+import hibiscus.bankimport.easybank.Importplan;
 import hibiscus.bankimport.easybank.KontoInhalt;
 import hibiscus.bankimport.easybank.KontoPruefung;
 import hibiscus.bankimport.easybank.KontoSuche;
@@ -55,10 +59,14 @@ public class EasybankPanel
   private final TablePart buchungTabelle;
   private final TablePart kontoTabelle;
   private final HilfeButton anlegenKnopf;
+  private final HilfeButton eintragenKnopf;
+  private String gewaehlteKontoId = null;
+  private boolean neuAufbau = false;
 
   private List<AuszugDatei> dateien = new ArrayList<AuszugDatei>();
   private List<KontoInhalt> konten = new ArrayList<KontoInhalt>();
   private String kontenFehler = null;
+  private String letzteMeldung = null;
 
   /** @param parent das Element, in das die Seite kommt (Gittermuster mit einer Spalte). */
   public EasybankPanel(Composite parent)
@@ -97,6 +105,17 @@ public class EasybankPanel
           }
         });
     buttons.addButton(this.anlegenKnopf);
+    this.eintragenKnopf = new HilfeButton("Ums\u00e4tze eintragen",
+        "Tr\u00e4gt die Buchungen der gew\u00e4hlten PDFs als Ums\u00e4tze in das Offline-Konto ein (die Zeile im Reiter Konten, sonst das einzige passende Konto) "
+            + "und legt die PDFs unter den Kontoausz\u00fcgen von Hibiscus ab. Aktiv nur, wenn alle Kontrollen stimmen; vorher wird gefragt.",
+        new Action()
+        {
+          public void handleAction(Object context) throws ApplicationException
+          {
+            eintragen();
+          }
+        });
+    buttons.addButton(this.eintragenKnopf);
     buttons.addButton(new HilfeButton("Konten neu lesen",
         "Liest die Offline-Konten von Hibiscus und ihre Salden neu ein, zum Beispiel nachdem du ein Konto angelegt oder ge\u00e4ndert hast.",
         new Action()
@@ -155,6 +174,17 @@ public class EasybankPanel
     this.kontoTabelle.addColumn("Erster", "erster", new Formate.DatumFormatter());
     this.kontoTabelle.addColumn("Letzter", "letzter", new Formate.DatumFormatter());
     this.kontoTabelle.addColumn("Passt?", "urteil");
+    this.kontoTabelle.addSelectionListener(new Listener()
+    {
+      public void handleEvent(Event event)
+      {
+        if (neuAufbau)
+          return;
+        Object sel = kontoTabelle.getSelection();
+        gewaehlteKontoId = sel instanceof KontoZeile ? ((KontoZeile) sel).k.getId() : null;
+        aktualisiere();
+      }
+    });
     tabKonten.addPart(this.kontoTabelle);
 
     kontenLesen();
@@ -203,6 +233,7 @@ public class EasybankPanel
 
   private void waehlen()
   {
+    this.letzteMeldung = null;
     FileDialog fd = new FileDialog(GUI.getShell(), SWT.OPEN | SWT.MULTI);
     fd.setText("Kontoausz\u00fcge der easybank-Kreditkarte (PDF) w\u00e4hlen");
     fd.setFilterExtensions(new String[] {"*.pdf", "*.*"});
@@ -254,6 +285,79 @@ public class EasybankPanel
     aktualisiere();
   }
 
+  /** @return das Konto, in das eingetragen wird: die gewaehlte Zeile im Reiter Konten, sonst das einzige passende Konto, sonst null. */
+  private KontoInhalt zielKonto(List<Auszug> auszuege)
+  {
+    if (this.gewaehlteKontoId != null)
+      for (KontoInhalt k : this.konten)
+        if (k.getId().equals(this.gewaehlteKontoId))
+          return k;
+    List<KontoInhalt> gefunden = KontoSuche.kandidaten(this.konten, auszuege);
+    return gefunden.size() == 1 ? gefunden.get(0) : null;
+  }
+
+  private void eintragen() throws ApplicationException
+  {
+    List<Auszug> auszuege = gelesene();
+    KontoInhalt konto = zielKonto(auszuege);
+    if (konto == null)
+      throw new ApplicationException("Welches Konto? W\u00e4hle im Reiter Konten die Zeile des easyBank-Kontos aus.");
+    Importplan p;
+    try
+    {
+      p = Importplan.berechnen(konto, auszuege, new AuszugRegister(new HibiscusSql()).eingetragen(Integer.parseInt(konto.getId())));
+    }
+    catch (Exception e)
+    {
+      Logger.error("hibiscus.bankimport: unable to plan import", e);
+      throw new ApplicationException("Der Plan konnte nicht berechnet werden: " + e.getMessage());
+    }
+    if (!p.isMoeglich())
+      throw new ApplicationException("Es wird nichts eingetragen: " + p.getGruende().get(0));
+
+    Map<Auszug, File> pdfs = new HashMap<Auszug, File>();
+    for (AuszugDatei d : this.dateien)
+      if (d.getAuszug() != null)
+        pdfs.put(d.getAuszug(), d.getDatei());
+
+    UmsatzSchreiber.Ergebnis erg;
+    try
+    {
+      YesNoDialog d = new YesNoDialog(YesNoDialog.POSITION_CENTER);
+      d.setTitle("Ums\u00e4tze eintragen");
+      StringBuilder t = new StringBuilder();
+      t.append(p.getPosten().size()).append(" Ums\u00e4tze aus ").append(p.getNeue().size()).append(p.getNeue().size() == 1 ? " Auszug" : " Ausz\u00fcgen");
+      t.append(" werden in das Konto \"").append(konto.getName()).append("\" eingetragen.\n");
+      t.append("Saldo vorher: ").append(Geld.text(p.getStartSaldoCent())).append(", danach: ").append(Geld.text(p.getEndSaldoCent())).append(".\n");
+      if (!p.getSchonDa().isEmpty())
+        t.append(p.getSchonDa().size()).append(" schon eingetragene(r) Auszug/Ausz\u00fcge werden \u00fcbersprungen.\n");
+      t.append("Die PDF-Dateien werden zus\u00e4tzlich unter den Kontoausz\u00fcgen von Hibiscus abgelegt.\n");
+      t.append("Tipp: Vor dem ersten Eintragen eine Sicherung der Hibiscus-Daten machen.\nJetzt eintragen?");
+      d.setText(t.toString());
+      Boolean ja = (Boolean) d.open();
+      if (ja == null || !ja.booleanValue())
+        return;
+      erg = UmsatzSchreiber.schreiben(konto, p, pdfs);
+    }
+    catch (ApplicationException e)
+    {
+      throw e;
+    }
+    catch (Exception e)
+    {
+      Logger.error("hibiscus.bankimport: unable to write transactions", e);
+      throw new ApplicationException("Nichts wurde eingetragen: " + e.getMessage());
+    }
+    StringBuilder msg = new StringBuilder();
+    msg.append(erg.umsaetze).append(" Ums\u00e4tze eingetragen, Saldo des Kontos jetzt ").append(Geld.text(erg.saldoCent)).append('.');
+    for (String m : erg.meldungen)
+      msg.append(' ').append(m);
+    GUI.getStatusBar().setSuccessText(msg.toString());
+    this.letzteMeldung = msg.toString();
+    kontenLesen();
+    aktualisiere();
+  }
+
   /** @return die gelesenen Ausz\u00fcge nach Zeitraum sortiert. */
   private List<Auszug> gelesene()
   {
@@ -265,6 +369,19 @@ public class EasybankPanel
   }
 
   private void aktualisiere()
+  {
+    this.neuAufbau = true;
+    try
+    {
+      aufbauen();
+    }
+    finally
+    {
+      this.neuAufbau = false;
+    }
+  }
+
+  private void aufbauen()
   {
     List<Auszug> auszuege = gelesene();
     List<String> text = new ArrayList<String>();
@@ -306,13 +423,59 @@ public class EasybankPanel
     }
 
     this.kontoTabelle.removeAll();
+    KontoZeile gewaehlt = null;
     for (KontoInhalt k : this.konten)
-      zeile(this.kontoTabelle, new KontoZeile(k, KontoPruefung.bewerten(k, auszuege).getText()));
+    {
+      KontoZeile z = new KontoZeile(k, KontoPruefung.bewerten(k, auszuege).getText());
+      zeile(this.kontoTabelle, z);
+      if (k.getId().equals(this.gewaehlteKontoId))
+        gewaehlt = z;
+    }
+    if (gewaehlt != null)
+    {
+      try
+      {
+        this.kontoTabelle.select(new Object[] {gewaehlt});
+      }
+      catch (Exception e)
+      {
+        Logger.warn("hibiscus.bankimport: unable to restore selection: " + e);
+      }
+    }
 
     List<KontoInhalt> gefunden = KontoSuche.kandidaten(this.konten, auszuege);
     Auszug erster = auszuege.isEmpty() ? null : auszuege.get(0);
     boolean kannAnlegen = erster != null && erster.getKontonummer() != null && erster.getBlz() != null && gefunden.isEmpty();
     this.anlegenKnopf.setEnabled(kannAnlegen);
+    boolean kannEintragen = false;
+    if (erster != null && !gefunden.isEmpty())
+    {
+      KontoInhalt z = zielKonto(auszuege);
+      if (z != null)
+      {
+        try
+        {
+          Importplan p = Importplan.berechnen(z, auszuege, new AuszugRegister(new HibiscusSql()).eingetragen(Integer.parseInt(z.getId())));
+          kannEintragen = p.isMoeglich();
+          if (kannEintragen)
+            text.add("Bereit zum Eintragen in \"" + z.getName() + "\": " + p.getPosten().size() + " Ums\u00e4tze, Saldo " + Geld.text(p.getStartSaldoCent())
+                + " bis " + Geld.text(p.getEndSaldoCent()) + (p.getSchonDa().isEmpty() ? "" : "; " + p.getSchonDa().size() + " Auszug/Ausz\u00fcge schon eingetragen")
+                + ".");
+          else
+            text.add("Eintragen nicht m\u00f6glich: " + p.getGruende().get(0));
+        }
+        catch (Exception e)
+        {
+          Logger.error("hibiscus.bankimport: unable to plan import", e);
+          text.add("Der Plan konnte nicht berechnet werden: " + e.getMessage());
+        }
+      }
+      else
+        text.add("Es gibt mehrere passende Konten. W\u00e4hle im Reiter Konten das richtige aus, dann wird der Knopf aktiv.");
+    }
+    this.eintragenKnopf.setEnabled(kannEintragen);
+    if (this.letzteMeldung != null)
+      text.add(0, this.letzteMeldung);
     if (erster != null)
     {
       if (gefunden.isEmpty())
@@ -464,7 +627,7 @@ public class EasybankPanel
   /** Eine Zeile der Tabelle der Offline-Konten. */
   public static class KontoZeile
   {
-    private final KontoInhalt k;
+    final KontoInhalt k;
     private final String urteil;
 
     KontoZeile(KontoInhalt k, String urteil)

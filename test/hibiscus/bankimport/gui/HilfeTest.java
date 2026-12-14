@@ -117,7 +117,7 @@ public class HilfeTest
         }
       }
     }
-    pruefe("es wurden Knoepfe geprueft", geprueft >= 4);
+    pruefe("es wurden Knoepfe geprueft", geprueft >= 5);
     if (fehler > 0)
     {
       System.out.println(fehler + " Fehler");

@@ -68,7 +68,7 @@ public final class KontoPruefung
         return new Urteil(Stufe.PASST, "Leer. Der Import setzt den Saldo auf den Alten Saldo des ersten Auszugs ("
             + Geld.text(erster.getAlterSaldoCent()) + ") und tr\u00e4gt die Ums\u00e4tze ein." + nummer);
       return new Urteil(Stufe.HINWEIS, "Leer, aber der Saldo steht auf " + Geld.text(saldo.longValue())
-          + "; der Alte Saldo des ersten Auszugs ist " + Geld.text(erster.getAlterSaldoCent()) + ". Der Import w\u00fcrde den Saldo auf diesen Wert setzen."
+          + "; der Alte Saldo des ersten Auszugs ist " + Geld.text(erster.getAlterSaldoCent()) + ". Zum Eintragen den Saldo des Kontos in Hibiscus auf 0,00 oder auf diesen Alten Saldo stellen."
           + nummer);
     }
 

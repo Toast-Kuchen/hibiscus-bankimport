@@ -46,6 +46,10 @@ javac -nowarn -encoding ISO-8859-1 --release 11 -cp "$H2:$PDFBOX" -d "$OUT" \
   "$ROOT/plugin/src/hibiscus/bankimport/easybank/KontoInhalt.java" \
   "$ROOT/plugin/src/hibiscus/bankimport/easybank/KontoPruefung.java" \
   "$ROOT/plugin/src/hibiscus/bankimport/easybank/KontoSuche.java" \
+  "$ROOT/plugin/src/hibiscus/bankimport/easybank/Sql.java" \
+  "$ROOT/plugin/src/hibiscus/bankimport/easybank/AuszugRegister.java" \
+  "$ROOT/plugin/src/hibiscus/bankimport/easybank/Importplan.java" \
+  "$ROOT/test/hibiscus/bankimport/easybank/ImportTest.java" \
   "$ROOT/test/hibiscus/bankimport/easybank/AuszugTest.java" \
   "$ROOT/test/hibiscus/bankimport/easybank/KontoTest.java" \
   "$ROOT/test/hibiscus/bankimport/gui/HilfeTest.java"
@@ -56,3 +60,4 @@ java -cp "$OUT" hibiscus.bankimport.cash.VerteilungTest
 java -cp "$OUT:$PDFBOX" hibiscus.bankimport.easybank.AuszugTest
 java -cp "$OUT:$PDFBOX" hibiscus.bankimport.easybank.KontoTest
 java -cp "$OUT" hibiscus.bankimport.gui.HilfeTest "$ROOT/plugin/src/hibiscus/bankimport/gui"
+java -cp "$OUT:$PDFBOX:$H2" hibiscus.bankimport.easybank.ImportTest

@@ -1,6 +1,6 @@
 # Hibiscus-Bankimport: Konzept
 
-Stand: Version 0.5 (Cash-Seite "Banken und Depot-Cash" mit Torte und Gesamtsumme; PDF-Leser und Kontoprüfung für die easybank-Kreditkarte sind da, das Schreiben der Umsätze folgt in 0.6). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
+Stand: Version 0.6 (Cash-Seite "Banken und Depot-Cash" mit Torte und Gesamtsumme; PDF-Leser, Kontoprüfung und Eintragen der Umsätze für die easybank-Kreditkarte sind da; Kategorien und Händler-Merkliste folgen). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
 
 ## Ziel
 
@@ -20,6 +20,10 @@ Oben steht das gesamte Cash: das Cash der Depots (je Depot der neueste echte Abr
 Die Bank bietet monatlich einen PDF-Kontoauszug mit echtem Text. Das Plugin liest ihn mit dem PDF-Leser (PDFBox), den Hibiscus selbst mitbringt; es bringt keine eigene Kopie mit. Gelesen wird nur der Bereich zwischen "Alter Saldo vom" und "Neuer Saldo am"; der Abschnitt "Zahlplan" dahinter wiederholt Umsätze und bleibt draußen. Jede Zeile wird erkannt (Kartenbuchung mit Land und Kartennetz, Fremdwährung mit Originalbetrag und Kurs, Erstattung, Aufladung unter "Sonstige Umsätze"); was nicht erkannt wird, steht als Hinweis da. Sicherheitsnetz sind die Kontrollen: Alter Saldo plus Summe der Buchungen muss den Neuen Saldo ergeben, Kreditrahmen plus Neuer Saldo den Verfügungsrahmen, und mehrere Auszüge müssen lückenlos und überschneidungsfrei aneinander anschließen (Neuer Saldo gleich folgender Alter Saldo). Ein Auszug mit unstimmiger Kontrolle wird gezeigt, aber markiert.
 
 Das Plugin sucht unter den Offline-Konten das passende (gleiche Kontonummer, Endung der IBAN oder "easy" im Namen) und bewertet jedes Konto: leer, schließt der Saldo an den Alten Saldo an, stehen die Umsätze vielleicht schon drin. Findet es keines, wird der Knopf "Konto anlegen" aktiv; er fragt nach und legt ein Kreditkartenkonto ohne IBAN an, mit Kontonummer und Bankleitzahl aus dem PDF. Nichts geschieht ohne Rückfrage, und die PDFs werden nur gelesen.
+
+### Eintragen (ab 0.6)
+
+Der Plan (`Importplan`) rechnet vor dem Schreiben alles durch und sperrt bei jedem Zweifel: nicht bestandene Kontrollen, unbekannte Zeilen, Lücken, Überschneidungen, ein Konto, dessen Saldo nicht an den Alten Saldo des ersten neuen Auszugs anschließt (ein leeres Konto darf Saldo 0,00 oder genau diesen Alten Saldo haben; ein fremder Saldo wird nicht überschrieben), oder ein schon eingetragener Auszug nach einem noch nicht eingetragenen. Schlüssel gegen Doppelbuchungen ist der Auszug als Ganzes (Konto plus Abrechnungszeitraum) in der Tabelle `hibbankimport_auszug`; es gibt keine Referenznummern im PDF. Ein Umsatz bekommt: Datum = Belegdatum, Valuta = Buchungsdatum, Gegenkonto-Name = Händler mit Ort und Land, Verwendungszweck = Original und Kurs bei Fremdwährung (sonst Kartennetz oder "Gutschrift Überweisung"), Art = Kartenzahlung, Erstattung oder Aufladung, dazu den Saldo nach dem Umsatz. Vor dem Schreiben wird alles frisch aus Hibiscus gelesen und neu gerechnet; geschrieben wird in einer Transaktion (bei einem Fehler bleibt nichts zurück). Nach dem Schreiben wird der Kontosaldo frisch aus der Datenbank gelesen und muss der Neue Saldo des letzten Auszugs sein, sonst wird er darauf gestellt und das gemeldet. Die PDFs werden danach über die Kontoauszugs-Ablage von Hibiscus gespeichert (Format PDF, Jahr und Monat des Zeitraumsendes); ein Fehler dort macht das Eintragen nicht rückgängig. Kategorien vergibt das Plugin in 0.6 nicht; vorhandene Muster in Hibiscus greifen über Name und Verwendungszweck.
 
 ## Aufbau
 
