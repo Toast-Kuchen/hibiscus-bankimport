@@ -1,6 +1,6 @@
 # Hibiscus-Bankimport
 
-Plugin für [Hibiscus](https://www.willuhn.de/products/hibiscus/) (Jameica). **Stand: Version 0.1, Hülle.** Der Menüpunkt "Bankimport" ist da und zeigt eine Platzhalterseite; der Import selbst folgt (siehe [docs/KONZEPT.md](docs/KONZEPT.md)).
+Plugin für [Hibiscus](https://www.willuhn.de/products/hibiscus/) (Jameica). **Stand: Version 0.2.** Der Menüpunkt heißt **"Banken und Depot-Cash"** und zeigt das Cash aller Depots und die Offline-Konten von Hibiscus an einer Stelle: Reiter *Übersicht* (Cash je Depot mit Stand, Anteil und Hinweis, die Offline-Konten mit Saldo, darunter der Verlauf des Cash) und *Gespeicherte Stände* (jeder gespeicherte Stand mit Cash, Papieren und Summe). Das Cash kommt aus den Tabellen des [Depot-Plugins](https://github.com/Toast-Kuchen/hibiscus-depot) (`hibdepot_stand`, `hibdepot_depot`), es wird **nur gelesen**; Import und Daten bleiben im Depot-Plugin. Ohne Depot-Plugin zeigt die Seite nur die Offline-Konten. Der Import von Umsatzdateien (zuerst die easybank-Kreditkarte) folgt (siehe [docs/KONZEPT.md](docs/KONZEPT.md)).
 
 Wofür: Banken ohne brauchbare Schnittstelle (FinTS/HBCI), zum Beispiel Kreditkartenkonten, lassen sich nicht über Hibiscus abrufen. Das Plugin liest deren Umsatzdateien (Excel, CSV) und legt die Buchungen als Umsätze auf einem Offline-Konto in Hibiscus an. Kategorien, Auswertung und Steuer behandeln sie dann wie jeden anderen Umsatz. Das Plugin braucht nie Zugangsdaten der Bank, es liest nur eine Datei.
 

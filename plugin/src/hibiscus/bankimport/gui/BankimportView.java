@@ -4,10 +4,11 @@ import de.willuhn.jameica.gui.AbstractView;
 import de.willuhn.jameica.gui.GUI;
 import de.willuhn.jameica.gui.util.Container;
 import de.willuhn.jameica.gui.util.SimpleContainer;
+import de.willuhn.logging.Logger;
 
 /**
- * Platzhalterseite des Bankimport-Plugins. Zeigt, dass das Plugin installiert ist und was kommt.
- * Der Import selbst folgt (siehe docs/KONZEPT.md).
+ * Die Seite "Banken und Depot-Cash": das Cash der Depots (aus den gespeicherten Staenden des Depot-Plugins, nur zur Ansicht) und die
+ * Offline-Konten von Hibiscus mit ihrem Saldo. Der Import von Umsatzdateien kommt dazu (siehe docs/KONZEPT.md).
  */
 public class BankimportView extends AbstractView
 {
@@ -16,15 +17,23 @@ public class BankimportView extends AbstractView
    */
   public void bind() throws Exception
   {
-    GUI.getView().setTitle("Bankimport");
+    GUI.getView().setTitle("Banken und Depot-Cash");
 
     Container c = new SimpleContainer(getParent());
-    c.addHeadline("Stand: H\u00fclle");
-    c.addText("Das Plugin ist installiert, der Import fehlt noch. Geplant: Umsatzdateien von Banken ohne "
-        + "FinTS-Zugang (zuerst die easybank-Kreditkarte als Excel-Datei) einlesen, in einer Vorschau pr\u00fcfen "
-        + "und als Ums\u00e4tze auf einem Offline-Konto in Hibiscus anlegen.", true);
-    c.addText("Die Kategorien kommen dabei aus Hibiscus: Passt ein Muster, ordnet Hibiscus selbst zu; f\u00fcr alles "
-        + "andere schl\u00e4gt die Vorschau eine Kategorie aus dem Kategoriebaum vor oder l\u00e4sst dich eine w\u00e4hlen. "
-        + "Zugangsdaten der Banken braucht das Plugin nie, es liest nur Dateien.", true);
+    c.addHeadline("Banken und Depot-Cash");
+    c.addText("Hier steht alles Cash und alle Konten an einer Stelle: das Cash bei Trade Republic, Bitpanda, Interactive Brokers und anderen "
+        + "Depots (gelesen aus den gespeicherten St\u00e4nden des Depot-Plugins) und die Offline-Konten von Hibiscus, zum Beispiel die "
+        + "easybank-Kreditkarte. Der Import von Umsatzdateien dieser Banken folgt in einer n\u00e4chsten Version; Zugangsdaten braucht das "
+        + "Plugin nie, es liest nur Dateien.", true);
+
+    CashPanel panel = new CashPanel(getParent());
+    try
+    {
+      panel.aktualisiere();
+    }
+    catch (Exception e)
+    {
+      Logger.error("hibiscus.bankimport: unable to show cash page", e);
+    }
   }
 }

@@ -1,10 +1,14 @@
 # Hibiscus-Bankimport: Konzept
 
-Stand: Hülle (Version 0.1). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
+Stand: Version 0.2 (Cash-Seite "Banken und Depot-Cash" ist da, der Import fehlt noch). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
 
 ## Ziel
 
 Umsätze von Banken, die Hibiscus nicht per FinTS abrufen kann, sollen trotzdem als echte Hibiscus-Umsätze erscheinen, damit Kategorien, Auswertungen (Hibiscus-Auswertung) und Steuer (Hibiscus-Steuer) ohne Änderung funktionieren. Erster Fall ist eine Kreditkarte, deren Online-Banking nur eine Excel-Datei anbietet. Weitere Banken kommen als zusätzliche Leser (Profile) dazu.
+
+## Banken und Depot-Cash (ab 0.2)
+
+Der Menüpunkt zeigt alles Cash und alle Offline-Konten an einer Stelle, damit Cash zu Cash und Depots zu Depots stehen. Das Cash der Broker (Trade Republic, Bitpanda, Interactive Brokers und Depots von Banken) liest die Seite **nur lesend** aus den gespeicherten Ständen des Depot-Plugins (Tabellen `hibdepot_stand` und `hibdepot_depot`, tolerant: fehlt die Tabelle oder die Spalte `bargeld`, steht ein Hinweis statt Zahlen). Import und Berechnung bleiben im Depot-Plugin. Die Offline-Konten kommen aus Hibiscus (Konten mit dem Merker Offline, ohne die deaktivierten). Ein Stand zählt als Kontostand: im Verlauf gilt er bis zum nächsten gespeicherten Stand.
 
 ## Aufbau
 

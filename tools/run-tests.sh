@@ -1,15 +1,28 @@
 #!/usr/bin/env bash
-# Fuehrt die Tests aus, die ohne laufendes Jameica auskommen. Stand "Huelle": Geruest-Pruefung (plugin.xml,
-# Klassen, Icons, Version, ASCII-Quellen). Mit dem Import kommen Tests mit erfundenen Daten dazu
-# (dann wird JAMEICA_SRC wegen der H2-Datenbank gebraucht).
+# Fuehrt die Tests aus, die ohne laufendes Jameica auskommen: Geruest-Pruefung (plugin.xml, Klassen, Icons, Version,
+# ASCII-Quellen) und die Cash-Seite (Einlesen der Tabellen des Depot-Plugins aus einer Test-Datenbank, Uebersicht, Verlauf;
+# alles mit erfundenen Daten).
+#
+# Benoetigt:
+#   JAMEICA_SRC   Ordner mit dem Quellcode von https://github.com/willuhn/jameica (fuer die H2-Datenbank im Test)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+: "${JAMEICA_SRC:?JAMEICA_SRC fehlt}"
+
+H2="$(find "$JAMEICA_SRC/lib" -name 'h2-*.jar' | head -n 1)"
+[ -n "$H2" ] || { echo "h2-*.jar nicht gefunden"; exit 1; }
 
 OUT="$ROOT/build/test-classes"
 rm -rf "$OUT"; mkdir -p "$OUT"
 
-javac -nowarn -encoding ISO-8859-1 --release 11 -d "$OUT" \
-  "$ROOT/test/hibiscus/bankimport/HuelleTest.java"
+javac -nowarn -encoding ISO-8859-1 --release 11 -cp "$H2" -d "$OUT" \
+  "$ROOT/plugin/src/hibiscus/bankimport/cash/Punkt.java" \
+  "$ROOT/plugin/src/hibiscus/bankimport/cash/DepotCashLeser.java" \
+  "$ROOT/plugin/src/hibiscus/bankimport/cash/CashUebersicht.java" \
+  "$ROOT/plugin/src/hibiscus/bankimport/cash/CashVerlauf.java" \
+  "$ROOT/test/hibiscus/bankimport/HuelleTest.java" \
+  "$ROOT/test/hibiscus/bankimport/cash/CashTest.java"
 
 java -cp "$OUT" hibiscus.bankimport.HuelleTest "$ROOT"
+java -cp "$OUT:$H2" hibiscus.bankimport.cash.CashTest
