@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.events.MouseAdapter;
 import org.eclipse.swt.events.MouseEvent;
 import org.eclipse.swt.events.MouseMoveListener;
 import org.eclipse.swt.events.PaintEvent;
@@ -21,43 +22,58 @@ import org.eclipse.swt.widgets.Composite;
 
 import de.willuhn.jameica.gui.Part;
 import de.willuhn.jameica.system.Application;
-import hibiscus.bankimport.cash.CashVerteilung;
+import hibiscus.bankimport.cash.CashAuswahl;
 
 /**
- * Tortendiagramm, selbst gezeichnet (kein Zusatzpaket noetig): ein Stueck je Depot-Cash und je Offline-Konto, links die Torte, rechts
- * die Legende mit Anteil und Betrag. Ab der neunten Scheibe werden die Reste zu "Weitere" zusammengefasst. Zeigt man mit der Maus auf
- * eine Scheibe, steht Name, Anteil und Betrag im Tooltip. Nur Stuecke mit Betrag groesser 0 kommen vor.
+ * Tortendiagramm, selbst gezeichnet (kein Zusatzpaket noetig). Die Scheiben kommen fertig aus {@link CashAuswahl#torte()}, mit der Farbe
+ * der Zeile in der Liste; die Torte zeichnet nur. Zeigt man mit der Maus auf eine Scheibe, steht Name, Anteil und Betrag im Tooltip. Ein
+ * Klick waehlt die Scheibe (sie ist dann herausgerueckt), ein Doppelklick oeffnet sie wie ein Doppelklick auf die Zeile; beides meldet
+ * die Torte dem {@link Hoerer}. "Weitere" (mehrere Zeilen zusammen) hat keine Kennung und reagiert nicht.
  */
 public class Torte implements Part
 {
-  /** So viele Scheiben mit eigener Farbe gibt es hoechstens, der Rest wird "Weitere". */
-  private final static int MAX_SCHEIBEN = Diagramm.anzahlFarben() - 2;
+  /** Wer wissen will, welche Scheibe angeklickt wurde. */
+  public interface Hoerer
+  {
+    /** @param schluessel die Kennung der Zeile hinter der Scheibe, ein Klick. */
+    void gewaehlt(String schluessel);
+
+    /** @param schluessel die Kennung der Zeile hinter der Scheibe, ein Doppelklick. */
+    void geoeffnet(String schluessel);
+  }
+
   private final static RGB WEITERE = new RGB(0x87, 0x87, 0x87);
   private final static int RAND = 12;
+  /** So weit (in Punkten) ist die gewaehlte Scheibe herausgerueckt. */
+  private final static int HERAUS = 10;
 
   private Canvas canvas = null;
-  private final List<Scheibe> scheiben = new ArrayList<Scheibe>();
+  private final List<Stueck> scheiben = new ArrayList<Stueck>();
+  private String gewaehlt = null;
   private String leerText = "Noch kein Cash bekannt.";
+  private Hoerer hoerer = null;
 
-  // Geometrie der zuletzt gezeichneten Torte, fuer den Tooltip.
+  // Geometrie der zuletzt gezeichneten Torte, fuer Tooltip und Klick.
   private int geoX = 0;
   private int geoY = 0;
   private int geoD = 0;
 
-  private static class Scheibe
+  private static class Stueck
   {
-    private final String name;
-    private final BigDecimal wert;
-    private final boolean weitere;
+    private final CashAuswahl.Scheibe scheibe;
     private double von = 0d;
     private double bis = 0d;
 
-    private Scheibe(String name, BigDecimal wert, boolean weitere)
+    private Stueck(CashAuswahl.Scheibe scheibe)
     {
-      this.name = name;
-      this.wert = wert;
-      this.weitere = weitere;
+      this.scheibe = scheibe;
     }
+  }
+
+  /** @param hoerer wer die Klicks erfaehrt (null: niemand). */
+  public void setHoerer(Hoerer hoerer)
+  {
+    this.hoerer = hoerer;
   }
 
   /**
@@ -67,7 +83,8 @@ public class Torte implements Part
   {
     this.canvas = new Canvas(parent, SWT.DOUBLE_BUFFERED);
     GridData gd = new GridData(GridData.FILL_BOTH);
-    gd.minimumHeight = 260;
+    gd.minimumHeight = 220;
+    gd.minimumWidth = 220;
     this.canvas.setLayoutData(gd);
     this.canvas.addPaintListener(new PaintListener()
     {
@@ -80,41 +97,62 @@ public class Torte implements Part
     {
       public void mouseMove(MouseEvent e)
       {
-        Scheibe s = scheibeBei(e.x, e.y);
+        Stueck s = scheibeBei(e.x, e.y);
         canvas.setToolTipText(s != null ? beschreibung(s) : null);
+      }
+    });
+    this.canvas.addMouseListener(new MouseAdapter()
+    {
+      public void mouseDown(MouseEvent e)
+      {
+        Stueck s = scheibeBei(e.x, e.y);
+        if (s != null && s.scheibe.getSchluessel() != null && hoerer != null)
+          hoerer.gewaehlt(s.scheibe.getSchluessel());
+      }
+
+      public void mouseDoubleClick(MouseEvent e)
+      {
+        Stueck s = scheibeBei(e.x, e.y);
+        if (s != null && s.scheibe.getSchluessel() != null && hoerer != null)
+          hoerer.geoeffnet(s.scheibe.getSchluessel());
       }
     });
   }
 
   /**
-   * Setzt die Stuecke und zeichnet neu. Muss im Oberflaechen-Thread laufen.
-   * @param v die Verteilung (die Stuecke kommen nach Betrag absteigend).
+   * Setzt die Scheiben und zeichnet neu. Muss im Oberflaechen-Thread laufen.
+   * @param liste die Scheiben aus {@link CashAuswahl#torte()}.
    */
-  public void setze(CashVerteilung v)
+  public void setze(List<CashAuswahl.Scheibe> liste)
   {
     this.scheiben.clear();
-    BigDecimal rest = BigDecimal.ZERO;
-    int i = 0;
-    for (CashVerteilung.Stueck s : v.getStuecke())
+    for (CashAuswahl.Scheibe s : liste)
     {
-      if (s.getWert() == null || s.getWert().signum() <= 0)
-        continue;
-      if (i < MAX_SCHEIBEN)
-        this.scheiben.add(new Scheibe(s.getName(), s.getWert(), false));
-      else
-        rest = rest.add(s.getWert());
-      ++i;
+      if (s.getWert() != null && s.getWert().signum() > 0)
+        this.scheiben.add(new Stueck(s));
     }
-    if (rest.signum() > 0)
-      this.scheiben.add(new Scheibe("Weitere", rest, true));
-    if (this.canvas != null && !this.canvas.isDisposed())
-      this.canvas.redraw();
+    neuZeichnen();
+  }
+
+  /**
+   * Rueckt die Scheibe einer Zeile heraus. Muss im Oberflaechen-Thread laufen.
+   * @param schluessel die Kennung der Zeile oder null fuer keine.
+   */
+  public void setGewaehlt(String schluessel)
+  {
+    this.gewaehlt = schluessel;
+    neuZeichnen();
   }
 
   /** @param text was statt der Torte steht, solange es nichts zu zeigen gibt. */
   public void setLeerText(String text)
   {
     this.leerText = text;
+    neuZeichnen();
+  }
+
+  private void neuZeichnen()
+  {
     if (this.canvas != null && !this.canvas.isDisposed())
       this.canvas.redraw();
   }
@@ -122,8 +160,8 @@ public class Torte implements Part
   private BigDecimal summe()
   {
     BigDecimal summe = BigDecimal.ZERO;
-    for (Scheibe s : this.scheiben)
-      summe = summe.add(s.wert);
+    for (Stueck s : this.scheiben)
+      summe = summe.add(s.scheibe.getWert());
     return summe;
   }
 
@@ -134,14 +172,14 @@ public class Torte implements Part
     double kumuliert = 0d;
     for (int i = 0; i < this.scheiben.size(); ++i)
     {
-      Scheibe s = this.scheiben.get(i);
+      Stueck s = this.scheiben.get(i);
       s.von = Math.round(kumuliert * 360d);
-      kumuliert += s.wert.doubleValue() / gesamt;
+      kumuliert += s.scheibe.getWert().doubleValue() / gesamt;
       s.bis = (i == this.scheiben.size() - 1) ? 360d : Math.round(kumuliert * 360d);
     }
   }
 
-  private Scheibe scheibeBei(int x, int y)
+  private Stueck scheibeBei(int x, int y)
   {
     if (this.scheiben.size() == 0 || this.geoD <= 0 || summe().signum() <= 0)
       return null;
@@ -155,7 +193,7 @@ public class Torte implements Part
     if (winkel < 0)
       winkel += 360d;
     winkelBerechnen();
-    for (Scheibe s : this.scheiben)
+    for (Stueck s : this.scheiben)
     {
       if (winkel >= s.von && winkel < s.bis)
         return s;
@@ -171,10 +209,18 @@ public class Torte implements Part
     return pf;
   }
 
-  private String beschreibung(Scheibe s)
+  private String beschreibung(Stueck s)
   {
-    double prozent = s.wert.doubleValue() / summe().doubleValue() * 100d;
-    return s.name + ": " + prozentFormat().format(prozent) + " % (" + Formate.zahl(s.wert) + " EUR)";
+    double prozent = s.scheibe.getWert().doubleValue() / summe().doubleValue() * 100d;
+    return s.scheibe.getName() + ": " + prozentFormat().format(prozent) + " % (" + Formate.zahl(s.scheibe.getWert()) + " EUR)";
+  }
+
+  private static RGB farbeVon(CashAuswahl.Scheibe s)
+  {
+    if (s.getFarbe() < 0)
+      return WEITERE;
+    int[] f = Diagramm.farbe(s.getFarbe());
+    return new RGB(f[0], f[1], f[2]);
   }
 
   private void zeichne(GC gc)
@@ -193,11 +239,11 @@ public class Torte implements Part
       return;
     }
 
-    int d = Math.min(size.y - 2 * RAND, Math.max(60, size.x / 2 - 2 * RAND));
+    int d = Math.min(size.x, size.y) - 2 * RAND - 2 * HERAUS;
     if (d < 40)
       d = 40;
-    int x0 = RAND;
-    int y0 = Math.max(RAND, (size.y - d) / 2);
+    int x0 = Math.max(RAND + HERAUS, (size.x - d) / 2);
+    int y0 = Math.max(RAND + HERAUS, (size.y - d) / 2);
     this.geoX = x0;
     this.geoY = y0;
     this.geoD = d;
@@ -207,52 +253,36 @@ public class Torte implements Part
     try
     {
       for (int i = 0; i < farben.length; ++i)
-      {
-        if (!this.scheiben.get(i).weitere)
-        {
-          int[] f = Diagramm.farbe(i);
-          farben[i] = new Color(gc.getDevice(), f[0], f[1], f[2]);
-        }
-        else
-          farben[i] = new Color(gc.getDevice(), WEITERE);
-      }
+        farben[i] = new Color(gc.getDevice(), farbeVon(this.scheiben.get(i).scheibe));
 
       for (int i = 0; i < this.scheiben.size(); ++i)
       {
-        Scheibe s = this.scheiben.get(i);
+        Stueck s = this.scheiben.get(i);
         int a0 = (int) s.von;
         int bogen = (int) s.bis - a0;
         if (bogen <= 0)
           continue;
+        int ox = 0;
+        int oy = 0;
+        if (this.gewaehlt != null && this.gewaehlt.equals(s.scheibe.getSchluessel()) && this.scheiben.size() > 1)
+        {
+          double mitte = Math.toRadians((s.von + s.bis) / 2d);
+          ox = (int) Math.round(Math.sin(mitte) * HERAUS);
+          oy = (int) Math.round(-Math.cos(mitte) * HERAUS);
+        }
         gc.setBackground(farben[i]);
         if (this.scheiben.size() == 1)
           gc.fillOval(x0, y0, d, d);
         else
         {
           // Start oben (90 Grad), im Uhrzeigersinn (negativer Bogen).
-          gc.fillArc(x0, y0, d, d, 90 - a0, -bogen);
+          gc.fillArc(x0 + ox, y0 + oy, d, d, 90 - a0, -bogen);
           gc.setForeground(this.canvas.getBackground());
           gc.setLineWidth(2);
-          gc.drawArc(x0, y0, d, d, 90 - a0, -bogen);
+          gc.drawArc(x0 + ox, y0 + oy, d, d, 90 - a0, -bogen);
         }
-      }
-
-      NumberFormat pf = prozentFormat();
-      int lx = x0 + d + 2 * RAND;
-      int zeile = gc.getFontMetrics().getHeight() + 8;
-      int ly = Math.max(RAND, y0 + d / 2 - (this.scheiben.size() * zeile) / 2);
-      gc.setLineWidth(1);
-      double gesamt = summe.doubleValue();
-      for (int i = 0; i < this.scheiben.size(); ++i)
-      {
-        Scheibe s = this.scheiben.get(i);
-        gc.setBackground(farben[i]);
-        gc.fillRectangle(lx, ly + 3, 12, 12);
-        gc.setForeground(this.canvas.getForeground());
-        String name = s.name.length() > 36 ? s.name.substring(0, 35) + "\u2026" : s.name;
-        double prozent = s.wert.doubleValue() / gesamt * 100d;
-        gc.drawString(name + "   " + pf.format(prozent) + " %   (" + Formate.zahl(s.wert) + " EUR)", lx + 20, ly, true);
-        ly += zeile;
+        if (bogen >= 28)
+          beschrifte(gc, s, bogen, x0 + ox, y0 + oy, d, summe, farben[i]);
       }
     }
     finally
@@ -263,5 +293,23 @@ public class Torte implements Part
           c.dispose();
       }
     }
+  }
+
+  /** Schreibt den Anteil in eine grosse Scheibe, hell oder dunkel, je nach Farbe. */
+  private void beschrifte(GC gc, Stueck s, int bogen, int x0, int y0, int d, BigDecimal summe, Color farbe)
+  {
+    double mitte = Math.toRadians((s.von + s.bis) / 2d);
+    double r = d / 2d * 0.62d;
+    int cx = (int) Math.round(x0 + d / 2d + Math.sin(mitte) * r);
+    int cy = (int) Math.round(y0 + d / 2d - Math.cos(mitte) * r);
+    double prozent = s.scheibe.getWert().doubleValue() / summe.doubleValue() * 100d;
+    NumberFormat pf = NumberFormat.getNumberInstance(Application.getConfig().getLocale());
+    pf.setMinimumFractionDigits(0);
+    pf.setMaximumFractionDigits(1);
+    String text = pf.format(prozent) + " %";
+    Point ext = gc.textExtent(text);
+    double hell = 0.299d * farbe.getRed() + 0.587d * farbe.getGreen() + 0.114d * farbe.getBlue();
+    gc.setForeground(gc.getDevice().getSystemColor(hell > 150d ? SWT.COLOR_BLACK : SWT.COLOR_WHITE));
+    gc.drawString(text, cx - ext.x / 2, cy - ext.y / 2, true);
   }
 }

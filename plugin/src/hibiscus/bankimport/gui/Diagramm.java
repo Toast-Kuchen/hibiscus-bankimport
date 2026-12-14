@@ -56,6 +56,19 @@ public class Diagramm implements Part
    */
   public static LineChartData linie(final String name, final List<Punkt> punkte, final int[] farbe, final boolean treppe)
   {
+    return linie(name, punkte, farbe, treppe, 2);
+  }
+
+  /**
+   * @param name der Name in der Legende.
+   * @param punkte die Punkte (Tag und Wert), aufsteigend nach Tag.
+   * @param farbe die Farbe oder null.
+   * @param treppe true, wenn der Wert bis zum naechsten Punkt gilt (Kontostand); false verbindet die Punkte gerade.
+   * @param breite die Breite der Linie in Punkten (2 ist die uebliche, 4 eine hervorgehobene).
+   * @return die Linie.
+   */
+  public static LineChartData linie(final String name, final List<Punkt> punkte, final int[] farbe, final boolean treppe, final int breite)
+  {
     return new LineChartData()
     {
       public List getData() throws RemoteException
@@ -90,7 +103,7 @@ public class Diagramm implements Part
 
       public int getLineWidth() throws RemoteException
       {
-        return 2;
+        return breite;
       }
 
       public LineStyle getLineStyle() throws RemoteException

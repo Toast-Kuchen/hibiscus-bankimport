@@ -5,7 +5,9 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Das Cash aller Konten auf einen Blick: das Cash der Depots (je Depot ein Stueck, aus {@link CashUebersicht}) und die Salden der
@@ -26,15 +28,29 @@ public class CashVerteilung
   /** Ein Stueck der Torte: das Cash eines Depots oder der Saldo eines Offline-Kontos. */
   public static class Stueck
   {
+    private final String schluessel;
     private final String name;
     private final BigDecimal wert;
     private final boolean depot;
+    private final Integer nummer;
 
-    Stueck(String name, BigDecimal wert, boolean depot)
+    Stueck(String schluessel, String name, BigDecimal wert, boolean depot, Integer nummer)
     {
+      this.schluessel = schluessel;
       this.name = name;
       this.wert = wert;
       this.depot = depot;
+      this.nummer = nummer;
+    }
+
+    /**
+     * @return die Kennung des Stuecks, ueber alle Aufrufe stabil und in einer Verteilung eindeutig: bei einem Depot "depot:" und seine
+     *         Nummer, bei einem Offline-Konto "konto:" und sein Name (bei gleichen Namen mit "#2", "#3" und so weiter, in der Reihenfolge
+     *         der Konten).
+     */
+    public String getSchluessel()
+    {
+      return this.schluessel;
     }
 
     /** @return der Name; bei einem Depot mit dem Zusatz "Cash", wie im Cockpit. */
@@ -53,6 +69,12 @@ public class CashVerteilung
     public boolean isDepot()
     {
       return this.depot;
+    }
+
+    /** @return die Nummer des Depots (so wie das Depot-Plugin sie fuehrt) oder null bei einem Offline-Konto. */
+    public Integer getDepotNummer()
+    {
+      return this.nummer;
     }
   }
 
@@ -80,13 +102,14 @@ public class CashVerteilung
   public static CashVerteilung berechne(CashUebersicht depots, List<KontoZeile> konten)
   {
     CashVerteilung v = new CashVerteilung();
+    Set<String> benutzt = new HashSet<String>();
     if (depots != null)
     {
       for (CashUebersicht.Zeile z : depots.getZeilen())
       {
         if (!z.isInSumme() || z.getBargeld() == null || z.getBargeld().signum() <= 0)
           continue;
-        v.stuecke.add(new Stueck(z.getName() + " Cash", z.getBargeld(), true));
+        v.stuecke.add(new Stueck("depot:" + z.getNummer(), z.getName() + " Cash", z.getBargeld(), true, Integer.valueOf(z.getNummer())));
         v.summeDepots = v.summeDepots.add(z.getBargeld());
         ++v.anzahlDepots;
       }
@@ -113,7 +136,13 @@ public class CashVerteilung
           v.summeImMinus = v.summeImMinus.add(k.getSaldo());
           continue;
         }
-        v.stuecke.add(new Stueck(k.getName() != null && k.getName().trim().length() > 0 ? k.getName() : "Konto", k.getSaldo(), false));
+        String name = k.getName() != null && k.getName().trim().length() > 0 ? k.getName() : "Konto";
+        String basis = "konto:" + name;
+        String schluessel = basis;
+        for (int n = 2; benutzt.contains(schluessel); ++n)
+          schluessel = basis + "#" + n;
+        benutzt.add(schluessel);
+        v.stuecke.add(new Stueck(schluessel, name, k.getSaldo(), false, null));
         v.summeKonten = v.summeKonten.add(k.getSaldo());
         ++v.anzahlKonten;
       }
