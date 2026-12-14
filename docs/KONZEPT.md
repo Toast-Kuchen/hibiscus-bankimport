@@ -1,6 +1,6 @@
 # Hibiscus-Bankimport: Konzept
 
-Stand: Version 0.7 (Cash-Seite "Banken und Depot-Cash" mit Torte und Gesamtsumme; der easybank-PDF-Import ist seit Depot 0.32 im Depot-Plugin; Kategorien und Händler-Merkliste folgen dort). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
+Stand: Version 0.7 (Cash-Seite "Banken und Depot-Cash" mit Torte und Gesamtsumme; der easybank-PDF-Import ist seit Depot 0.32 im Depot-Plugin; Kategorien und Händler-Merkliste folgen hier, in diesem Plugin). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
 
 ## Ziel
 
@@ -28,6 +28,8 @@ Der PDF-Import (Lesen, Kontrollen, Kontoprüfung, Konto anlegen, Umsätze eintra
 - **Saldo.** Steht der Kontostand im Dateikopf, wird er mit der Summe der Buchungen verglichen und bei Abweichung gemeldet.
 
 ## Kategorien
+
+Beschluss vom 14.12.2026: Die Zuordnung der Kategorien und die Händler-Merkliste gehören in dieses Plugin („Banken und Depot-Cash“), nicht in das Depot-Plugin; dort steht nur der Import, der die Buchungen ohne Kategorie schreibt. Das Plugin liest den Kategoriebaum von Hibiscus live (wie das Steuer-Plugin), merkt „Händler → Kategorie“ für alle Cash-Konten gemeinsam in einer eigenen Tabelle (Vorsilbe `hibbankimport_`) und weist die Kategorie dem Umsatz zu. Die Auswertung bleibt allein im Cockpit. Noch nicht gebaut; vor dem Bauen wird besprochen, wie die Zuordnung aussieht.
 
 Hibiscus ordnet einen Umsatz einer Kategorie zu, wenn er fest zugeordnet ist oder das Muster der Kategorie passt. Das Plugin füllt Name des Gegenkontos und Verwendungszweck sinnvoll, damit vorhandene Muster greifen. In der Vorschau steht je Buchung eine vorgeschlagene Kategorie: aus einem passenden Muster, aus früheren Zuordnungen desselben Händlers (vom Plugin gemerkt) oder "offen" mit Auswahl aus dem Kategoriebaum. Muster in Hibiscus ändert das Plugin nur auf ausdrücklichen Wunsch.
 
