@@ -39,19 +39,23 @@ class HibiscusDaten
       if (!k.hasFlag(Konto.FLAG_OFFLINE) || k.hasFlag(Konto.FLAG_DISABLED))
         continue;
       String art = null;
+      boolean cash = true;
       try
       {
         KontoType t = KontoType.find(k.getAccountType());
         art = t != null ? t.getName() : null;
+        // Der Saldo eines Wertpapierdepots, Darlehens, Bausparvertrags oder einer Versicherung ist kein Cash.
+        cash = t != KontoType.WERTPAPIERDEPOT && t != KontoType.FONDSDEPOT && t != KontoType.DARLEHEN && t != KontoType.BAUSPAR
+            && t != KontoType.VERSICHERUNG;
       }
       catch (Exception e)
       {
-        // Die Art ist nur Zierde.
+        // Die Art ist nur Zierde; ohne sie zaehlt das Konto als Cash.
       }
       String name = k.getBezeichnung();
       if (name == null || name.trim().length() == 0)
         name = k.getName();
-      result.add(new KontoZeile(name, art, BigDecimal.valueOf(k.getSaldo()).setScale(2, java.math.RoundingMode.HALF_UP), k.getSaldoDatum(), k.getWaehrung()));
+      result.add(new KontoZeile(name, art, BigDecimal.valueOf(k.getSaldo()).setScale(2, java.math.RoundingMode.HALF_UP), k.getSaldoDatum(), k.getWaehrung(), cash));
     }
     java.util.Collections.sort(result, new java.util.Comparator<KontoZeile>()
     {

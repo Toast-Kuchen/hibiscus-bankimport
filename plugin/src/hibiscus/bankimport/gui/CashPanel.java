@@ -24,26 +24,30 @@ import de.willuhn.jameica.hbci.gui.chart.LineChartData;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
 import hibiscus.bankimport.cash.CashUebersicht;
+import hibiscus.bankimport.cash.CashVerteilung;
 import hibiscus.bankimport.cash.CashVerlauf;
 import hibiscus.bankimport.cash.DepotCashLeser;
 import hibiscus.bankimport.cash.KontoZeile;
 import hibiscus.bankimport.cash.Punkt;
 
 /**
- * Die Seite "Banken und Depot-Cash": Oben steht die Summe des Cash aller Depots, darunter zwei Reiter. *Uebersicht*: je Depot eine
- * Zeile (neuester Stand), die Offline-Konten von Hibiscus mit ihrem Saldo und der Verlauf des Cash. *Gespeicherte Staende*: jeder
- * gespeicherte Stand mit Cash, Papieren und Summe. Gelesen wird nur; Import und Daten gehoeren dem Depot-Plugin.
+ * Die Seite "Banken und Depot-Cash": Oben steht das gesamte Cash (Depots und Offline-Konten), darunter drei Reiter. *Verteilung*: die
+ * Torte mit dem Anteil jedes Depot-Cash und jedes Offline-Kontos. *Uebersicht*: je Depot eine Zeile (neuester Stand), die Offline-Konten
+ * von Hibiscus mit ihrem Saldo und der Verlauf des Cash. *Gespeicherte Staende*: jeder gespeicherte Stand mit Cash, Papieren und Summe.
+ * Gelesen wird nur; Import und Daten gehoeren dem Depot-Plugin.
  */
 public class CashPanel
 {
   private final Composite comp;
   private final Label gesamt;
+  private final Label aufteilung;
   private final Label hinweise;
   private final TabFolder folder;
   private final TablePart depotTabelle;
   private final TablePart kontenTabelle;
   private final TablePart staendeTabelle;
   private final Diagramm diagramm;
+  private final Torte torte;
 
   /** @param parent das Element, in das die Seite kommt (Gittermuster mit einer Spalte). */
   public CashPanel(Composite parent)
@@ -56,6 +60,10 @@ public class CashPanel
     this.comp.setLayoutData(new GridData(GridData.FILL_BOTH));
 
     this.gesamt = Tabellen.grossesLabel(this.comp);
+    this.aufteilung = new Label(this.comp, SWT.WRAP);
+    GridData ad = new GridData(GridData.FILL_HORIZONTAL);
+    ad.widthHint = 400;
+    this.aufteilung.setLayoutData(ad);
     this.hinweise = new Label(this.comp, SWT.WRAP);
     GridData hd = new GridData(GridData.FILL_HORIZONTAL);
     hd.widthHint = 400;
@@ -83,6 +91,12 @@ public class CashPanel
           Tabellen.spaltenAnpassen(sel[0].getControl());
       }
     });
+
+    TabGroup tabVerteilung = new TabGroup(this.folder, "Verteilung", true);
+    this.torte = new Torte();
+    tabVerteilung.addText("Anteil jedes Depot-Cash und jedes Offline-Kontos am gesamten Cash. Konten im Minus, in anderer W\u00e4hrung als Euro und "
+        + "Konten, deren Saldo kein Cash ist, stehen nicht in der Torte (siehe die Hinweise oben).", true);
+    tabVerteilung.addPart(this.torte);
 
     TabGroup tabUebersicht = new TabGroup(this.folder, "\u00dcbersicht", true);
     this.depotTabelle = new TablePart(new ArrayList<CashUebersicht.Zeile>(), new Action()
@@ -202,6 +216,22 @@ public class CashPanel
     }
   }
 
+  /** @return die Konten als Text: Name, Saldo und W\u00e4hrung, mit Komma getrennt. */
+  private static String kontenListe(List<KontoZeile> konten)
+  {
+    StringBuilder sb = new StringBuilder();
+    for (KontoZeile k : konten)
+    {
+      if (sb.length() > 0)
+        sb.append(", ");
+      sb.append(k.getName()).append(" (").append(Formate.zahl(k.getSaldo())).append(' ').append(k.getWaehrung());
+      if (!k.isZaehltAlsCash() && k.getArt() != null)
+        sb.append(", ").append(k.getArt());
+      sb.append(')');
+    }
+    return sb.toString();
+  }
+
   /** @return das Element der Seite. */
   public Composite getComposite()
   {
@@ -237,13 +267,31 @@ public class CashPanel
     }
 
     CashUebersicht u = CashUebersicht.berechne(depots, new Date());
-    if (!depotPluginDa)
-      this.gesamt.setText("Depot-Cash:  kein Depot-Plugin oder noch nichts gespeichert");
-    else if (u.getSumme() != null)
-      this.gesamt.setText("Depot-Cash:  " + Formate.zahl(u.getSumme()) + " EUR   (" + u.getAnzahlInSumme()
-          + (u.getAnzahlInSumme() == 1 ? " Depot)" : " Depots)"));
+    CashVerteilung v = CashVerteilung.berechne(depotPluginDa ? u : null, konten);
+    if (v.getStuecke().size() > 0)
+      this.gesamt.setText("Cash gesamt:  " + Formate.zahl(v.getSumme()) + " EUR");
     else
-      this.gesamt.setText("Depot-Cash:  noch kein Stand mit Cash");
+      this.gesamt.setText("Cash gesamt:  noch kein Cash bekannt");
+    StringBuilder teile = new StringBuilder();
+    if (!depotPluginDa)
+      teile.append("Depot-Cash: kein Depot-Plugin oder noch nichts gespeichert");
+    else if (v.getAnzahlDepots() > 0)
+      teile.append("davon Depot-Cash ").append(Formate.zahl(v.getSummeDepots())).append(" EUR (").append(v.getAnzahlDepots())
+          .append(v.getAnzahlDepots() == 1 ? " Depot)" : " Depots)");
+    else
+      teile.append("Depot-Cash: noch kein Stand mit Cash");
+    if (v.getAnzahlKonten() > 0)
+      teile.append(",  Offline-Konten ").append(Formate.zahl(v.getSummeKonten())).append(" EUR (").append(v.getAnzahlKonten())
+          .append(v.getAnzahlKonten() == 1 ? " Konto)" : " Konten)");
+    this.aufteilung.setText(teile.toString());
+
+    if (v.getImMinus().size() > 0)
+      hinweisListe.add("Im Minus, nicht in Torte und Summe: " + kontenListe(v.getImMinus()) + ". Mit diesen Konten w\u00e4re das Cash "
+          + Formate.zahl(v.getSummeMitMinus()) + " EUR.");
+    if (v.getFremdwaehrung().size() > 0)
+      hinweisListe.add("In anderer W\u00e4hrung, nicht in Torte und Summe (Umrechnung folgt): " + kontenListe(v.getFremdwaehrung()) + ".");
+    if (v.getKeinCash().size() > 0)
+      hinweisListe.add("Kein Cash, nicht in Torte und Summe: " + kontenListe(v.getKeinCash()) + ".");
 
     hinweisListe.addAll(u.getHinweise());
     boolean csv = false;
@@ -265,6 +313,7 @@ public class CashPanel
 
     try
     {
+      this.torte.setze(v);
       this.depotTabelle.removeAll();
       for (CashUebersicht.Zeile z : u.getZeilen())
         this.depotTabelle.addItem(z);

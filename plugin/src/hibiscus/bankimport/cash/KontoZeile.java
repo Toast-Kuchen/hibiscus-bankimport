@@ -11,6 +11,7 @@ public class KontoZeile
   private final BigDecimal saldo;
   private final Date saldoDatum;
   private final String waehrung;
+  private final boolean zaehltAlsCash;
 
   /**
    * @param name die Bezeichnung des Kontos.
@@ -21,6 +22,20 @@ public class KontoZeile
    */
   public KontoZeile(String name, String art, BigDecimal saldo, Date saldoDatum, String waehrung)
   {
+    this(name, art, saldo, saldoDatum, waehrung, true);
+  }
+
+  /**
+   * @param name die Bezeichnung des Kontos.
+   * @param art die Kontoart (zum Beispiel Kreditkartenkonto).
+   * @param saldo der Saldo oder null.
+   * @param saldoDatum der Tag des Saldos oder null.
+   * @param waehrung die Waehrung, ohne Angabe EUR.
+   * @param zaehltAlsCash false bei Konten, deren Saldo kein Cash ist (Wertpapierdepot, Darlehen, Bausparvertrag, Versicherung).
+   */
+  public KontoZeile(String name, String art, BigDecimal saldo, Date saldoDatum, String waehrung, boolean zaehltAlsCash)
+  {
+    this.zaehltAlsCash = zaehltAlsCash;
     this.name = name;
     this.art = art;
     this.saldo = saldo;
@@ -51,5 +66,11 @@ public class KontoZeile
   public String getWaehrung()
   {
     return this.waehrung;
+  }
+
+  /** @return false bei Konten, deren Saldo kein Cash ist (Depot, Darlehen, Bausparvertrag, Versicherung); sie kommen nicht in die Torte. */
+  public boolean isZaehltAlsCash()
+  {
+    return this.zaehltAlsCash;
   }
 }

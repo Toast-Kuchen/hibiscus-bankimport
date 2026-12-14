@@ -1,6 +1,6 @@
 # Hibiscus-Bankimport: Konzept
 
-Stand: Version 0.2 (Cash-Seite "Banken und Depot-Cash" ist da, der Import fehlt noch). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
+Stand: Version 0.3 (Cash-Seite "Banken und Depot-Cash" mit Torte und Gesamtsumme ist da, der Import fehlt noch). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
 
 ## Ziel
 
@@ -9,6 +9,11 @@ Umsätze von Banken, die Hibiscus nicht per FinTS abrufen kann, sollen trotzdem 
 ## Banken und Depot-Cash (ab 0.2)
 
 Der Menüpunkt zeigt alles Cash und alle Offline-Konten an einer Stelle, damit Cash zu Cash und Depots zu Depots stehen. Das Cash der Broker (Trade Republic, Bitpanda, Interactive Brokers und Depots von Banken) liest die Seite **nur lesend** aus den gespeicherten Ständen des Depot-Plugins (Tabellen `hibdepot_stand` und `hibdepot_depot`, tolerant: fehlt die Tabelle oder die Spalte `bargeld`, steht ein Hinweis statt Zahlen). Import und Berechnung bleiben im Depot-Plugin. Die Offline-Konten kommen aus Hibiscus (Konten mit dem Merker Offline, ohne die deaktivierten). Ein Stand zählt als Kontostand: im Verlauf gilt er bis zum nächsten gespeicherten Stand.
+
+
+### Verteilung und Gesamtsumme (ab 0.3)
+
+Oben steht das gesamte Cash: das Cash der Depots (je Depot der neueste echte Abruf oder Import, nur in Euro und nur wenn es sich von den Papieren trennen lässt) plus die Salden der Offline-Konten mit positivem Saldo in Euro. Der Reiter *Verteilung* zeigt dieselben Stücke als Torte mit Legende. Regeln, nichts wird geschätzt oder umgerechnet: Ein Konto im Minus (zum Beispiel eine Kreditkarte) hat kein Stück und zählt nicht in der Summe, steht aber mit Saldo in einem Hinweis, dazu die Summe mit diesen Konten. Konten in anderer Währung als Euro fehlen mit Hinweis (Umrechnung folgt). Konten, deren Saldo kein Cash ist (Wertpapierdepot, Fonds-Depot, Darlehen, Bausparvertrag, Versicherung), bleiben draußen und stehen ebenfalls im Hinweis. Saldo 0 oder ohne Saldo erscheint nirgends. Depots heißen in der Torte wie im Cockpit "<Depot> Cash".
 
 ## Aufbau
 

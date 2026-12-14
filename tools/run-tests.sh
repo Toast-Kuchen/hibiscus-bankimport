@@ -21,8 +21,12 @@ javac -nowarn -encoding ISO-8859-1 --release 11 -cp "$H2" -d "$OUT" \
   "$ROOT/plugin/src/hibiscus/bankimport/cash/DepotCashLeser.java" \
   "$ROOT/plugin/src/hibiscus/bankimport/cash/CashUebersicht.java" \
   "$ROOT/plugin/src/hibiscus/bankimport/cash/CashVerlauf.java" \
+  "$ROOT/plugin/src/hibiscus/bankimport/cash/KontoZeile.java" \
+  "$ROOT/plugin/src/hibiscus/bankimport/cash/CashVerteilung.java" \
   "$ROOT/test/hibiscus/bankimport/HuelleTest.java" \
-  "$ROOT/test/hibiscus/bankimport/cash/CashTest.java"
+  "$ROOT/test/hibiscus/bankimport/cash/CashTest.java" \
+  "$ROOT/test/hibiscus/bankimport/cash/VerteilungTest.java"
 
 java -cp "$OUT" hibiscus.bankimport.HuelleTest "$ROOT"
 java -cp "$OUT:$H2" hibiscus.bankimport.cash.CashTest
+java -cp "$OUT" hibiscus.bankimport.cash.VerteilungTest

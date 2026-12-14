@@ -32,6 +32,12 @@ public class Diagramm implements Part
   private LineChart chart = null;
   private String titel = "";
 
+  /** @return wie viele verschiedene Farben es gibt. */
+  public static int anzahlFarben()
+  {
+    return FARBEN.length;
+  }
+
   /**
    * @param i die laufende Nummer der Linie.
    * @return die Farbe als Rot, Gruen, Blau.
