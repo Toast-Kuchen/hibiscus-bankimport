@@ -23,8 +23,7 @@ public class BankimportView extends AbstractView
     c.addHeadline("Banken und Depot-Cash");
     c.addText("Hier steht alles Cash und alle Konten an einer Stelle: das Cash bei Trade Republic, Bitpanda, Interactive Brokers und anderen "
         + "Depots (gelesen aus den gespeicherten St\u00e4nden des Depot-Plugins) und die Offline-Konten von Hibiscus, zum Beispiel die "
-        + "easybank-Kreditkarte. Der Import von Umsatzdateien dieser Banken folgt in einer n\u00e4chsten Version; Zugangsdaten braucht das "
-        + "Plugin nie, es liest nur Dateien.", true);
+        + "easybank-Kreditkarte. Die Seite zeigt nur an; die Importe stehen im Plugin \"Depot und Kontoimporte\" (Seite Importe).", true);
 
     CashPanel panel = new CashPanel(getParent());
     try
