@@ -24,6 +24,7 @@ javac -nowarn -encoding ISO-8859-1 --release 11 -cp "$H2" -d "$OUT" \
   "$ROOT/plugin/src/hibiscus/bankimport/cash/KontoZeile.java" \
   "$ROOT/plugin/src/hibiscus/bankimport/cash/CashVerteilung.java" \
   "$ROOT/plugin/src/hibiscus/bankimport/cash/CashAuswahl.java" \
+  "$ROOT/plugin/src/hibiscus/bankimport/cash/SpiegelKonten.java" \
   "$ROOT/plugin/src/hibiscus/bankimport/kategorien/Kat.java" \
   "$ROOT/plugin/src/hibiscus/bankimport/kategorien/KategorieKnoten.java" \
   "$ROOT/plugin/src/hibiscus/bankimport/kategorien/KategorieQuelle.java" \
@@ -32,6 +33,7 @@ javac -nowarn -encoding ISO-8859-1 --release 11 -cp "$H2" -d "$OUT" \
   "$ROOT/test/hibiscus/bankimport/cash/CashTest.java" \
   "$ROOT/test/hibiscus/bankimport/cash/VerteilungTest.java" \
   "$ROOT/test/hibiscus/bankimport/cash/AuswahlTest.java" \
+  "$ROOT/test/hibiscus/bankimport/cash/SpiegelTest.java" \
   "$ROOT/test/hibiscus/bankimport/kategorien/KategorienTest.java" \
   "$ROOT/test/hibiscus/bankimport/gui/HilfeTest.java"
 
@@ -39,5 +41,6 @@ java -cp "$OUT" hibiscus.bankimport.HuelleTest "$ROOT"
 java -cp "$OUT:$H2" hibiscus.bankimport.cash.CashTest
 java -cp "$OUT" hibiscus.bankimport.cash.VerteilungTest
 java -cp "$OUT" hibiscus.bankimport.cash.AuswahlTest
+java -cp "$OUT:$H2" hibiscus.bankimport.cash.SpiegelTest
 java -cp "$OUT" hibiscus.bankimport.kategorien.KategorienTest
 java -cp "$OUT" hibiscus.bankimport.gui.HilfeTest "$ROOT/plugin/src/hibiscus/bankimport/gui"

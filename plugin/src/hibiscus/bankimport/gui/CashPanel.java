@@ -29,6 +29,7 @@ import hibiscus.bankimport.cash.CashVerlauf;
 import hibiscus.bankimport.cash.DepotCashLeser;
 import hibiscus.bankimport.cash.KontoZeile;
 import hibiscus.bankimport.cash.Punkt;
+import hibiscus.bankimport.cash.SpiegelKonten;
 import hibiscus.bankimport.kategorien.KategorieKnoten;
 import hibiscus.bankimport.kategorien.KategorieQuelle;
 import hibiscus.bankimport.kategorien.Kategorien;
@@ -341,9 +342,14 @@ public class CashPanel
       Logger.info("hibiscus.bankimport: no depot data read (" + e.getMessage() + ")");
     }
     List<KontoZeile> konten = new ArrayList<KontoZeile>();
+    int spiegelKonten = 0;
     try
     {
       konten = HibiscusDaten.offlineKonten();
+      // Konten, in die das Depot-Plugin Werte schreibt, sind Kopien dessen, was oben aus dem Depot-Plugin kommt: nicht noch einmal zaehlen.
+      int vorher = konten.size();
+      konten = SpiegelKonten.ohne(konten, SpiegelKonten.lese(HibiscusDaten.abfrage()));
+      spiegelKonten = vorher - konten.size();
     }
     catch (Exception e)
     {
@@ -368,6 +374,9 @@ public class CashPanel
     if (v.getAnzahlKonten() > 0)
       teile.append(",  Offline-Konten ").append(Formate.zahl(v.getSummeKonten())).append(" EUR (").append(v.getAnzahlKonten())
           .append(v.getAnzahlKonten() == 1 ? " Konto)" : " Konten)");
+    if (spiegelKonten > 0)
+      teile.append(",  nicht mitgez\u00e4hlt: ").append(spiegelKonten).append(spiegelKonten == 1 ? " Konto" : " Konten")
+          .append(" mit Werten aus dem Depot-Plugin");
     if (v.getImMinus().size() > 0)
       teile.append(",  Konten im Minus ").append(Formate.zahl(v.getSummeImMinus())).append(" EUR (").append(v.getImMinus().size())
           .append(v.getImMinus().size() == 1 ? " Konto, abgezogen)" : " Konten, abgezogen)");
