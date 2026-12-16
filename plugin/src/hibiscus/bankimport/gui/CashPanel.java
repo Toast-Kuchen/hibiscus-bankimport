@@ -35,10 +35,10 @@ import hibiscus.bankimport.kategorien.KategorieQuelle;
 import hibiscus.bankimport.kategorien.Kategorien;
 
 /**
- * Die Seite "Banken und Depot-Cash": Oben steht das gesamte Cash (Depots und Offline-Konten), darunter die Reiter. *Verteilung*: die
- * Torte mit dem Anteil jedes Depot-Cash und jedes Offline-Kontos, mit Haekchen, Gruppen (Doppelklick oeffnet) und dem Verlauf des Depot-Cash
- * darunter (siehe {@link VerteilungSeite}). *Uebersicht*: je Depot eine Zeile (neuester Stand), die Offline-Konten
- * von Hibiscus mit ihrem Saldo und der Verlauf des Cash. *Gespeicherte Staende*: jeder gespeicherte Stand mit Cash, Papieren und Summe.
+ * Die Seite "Banken und Depot-Cash": Oben steht das gesamte Cash (Depots und Offline-Konten), darunter die Reiter. *Uebersicht* (erster
+ * Reiter seit 0.12): je Depot eine Zeile (neuester Stand), die Offline-Konten von Hibiscus mit ihrem Saldo und der Verlauf des Cash.
+ * *Verteilung*: die Torte mit dem Anteil jedes Depot-Cash und jedes Offline-Kontos, mit Haekchen, Gruppen (Doppelklick oeffnet) und dem
+ * Verlauf des Depot-Cash darunter (siehe {@link VerteilungSeite}). *Gespeicherte Staende*: jeder gespeicherte Stand mit Cash, Papieren und Summe.
  * Gelesen wird nur; Import und Daten gehoeren dem Depot-Plugin.
  */
 public class CashPanel
@@ -102,13 +102,6 @@ public class CashPanel
       }
     });
 
-    TabGroup tabVerteilung = new TabGroup(this.folder, "Verteilung", true);
-    this.verteilung = new VerteilungSeite();
-    tabVerteilung.addText("Anteil jedes Depot-Cash und jedes Offline-Kontos am positiven Cash, zuerst in zwei Gruppen (Depot-Cash und Bankkonten). "
-        + "Konten im Minus ziehen vom gesamten Cash oben ab, stehen aber nicht in der Torte; Konten in anderer W\u00e4hrung als Euro und Konten, "
-        + "deren Saldo kein Cash ist, fehlen ganz (siehe die Hinweise oben).", true);
-    tabVerteilung.addPart(this.verteilung);
-
     TabGroup tabUebersicht = new TabGroup(this.folder, "\u00dcbersicht", true);
     this.depotTabelle = new TablePart(new ArrayList<CashUebersicht.Zeile>(), new Action()
     {
@@ -149,6 +142,13 @@ public class CashPanel
         + "hier steht es nur zur Ansicht; ein Doppelklick auf ein Depot-Cash \u00f6ffnet die Seite des Depot-Plugins. Darunter die Offline-Konten von Hibiscus "
         + "mit ihrem Saldo; ein Doppelklick auf ein Konto \u00f6ffnet seine Ums\u00e4tze in Hibiscus.", true);
     tabUebersicht.addPart(new Geteilt(true, new Geteilt(true, this.depotTabelle, this.kontenTabelle, 55, 45), this.diagramm, 45, 55));
+
+    TabGroup tabVerteilung = new TabGroup(this.folder, "Verteilung", true);
+    this.verteilung = new VerteilungSeite();
+    tabVerteilung.addText("Anteil jedes Depot-Cash und jedes Offline-Kontos am positiven Cash, zuerst in zwei Gruppen (Depot-Cash und Bankkonten). "
+        + "Konten im Minus ziehen vom gesamten Cash oben ab, stehen aber nicht in der Torte; Konten in anderer W\u00e4hrung als Euro und Konten, "
+        + "deren Saldo kein Cash ist, fehlen ganz (siehe die Hinweise oben).", true);
+    tabVerteilung.addPart(this.verteilung);
 
     TabGroup tabStaende = new TabGroup(this.folder, "Gespeicherte St\u00e4nde", true);
     this.staendeTabelle = new TablePart(new ArrayList<StandZeile>(), new Action()
