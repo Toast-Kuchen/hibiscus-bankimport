@@ -19,7 +19,7 @@
     <include>.*\.class</include>
   </classfinder>
 
-  <navigation>
-    <item id="hibiscus.bankimport.navi" name="Banken und Depot-Cash" icon-close="hibiscus-bankimport.png" action="hibiscus.bankimport.gui.BankimportOpen" />
-  </navigation>
+  <!-- Kein eigener Menueeintrag mehr: Seit 0.14 steht "Banken und Depot-Cash" im Zweig myFinance, den das Cockpit
+       (hibiscus.auswertung, ab 0.11) in seiner plugin.xml traegt. Es oeffnet die Seite ueber hibiscus.bankimport.gui.BankimportOpen
+       und zeigt das Symbol hibiscus-bankimport.png; beides muss bleiben (Tests pruefen es). -->
 </plugin>

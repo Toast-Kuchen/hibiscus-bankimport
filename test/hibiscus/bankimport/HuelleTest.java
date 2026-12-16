@@ -58,15 +58,20 @@ public class HuelleTest
     pruefe(new File(root, "plugin/src/" + klasse.replace('.', '/') + ".java").isFile(), "Plugin-Klasse vorhanden: " + klasse);
 
     NodeList items = plugin.getElementsByTagNameNS("*", "item");
-    pruefe(items.getLength() == 1, "genau ein Navigationseintrag");
-    Element item = (Element) items.item(0);
-    String aktion = item.getAttribute("action");
-    pruefe(new File(root, "plugin/src/" + aktion.replace('.', '/') + ".java").isFile(), "Aktion vorhanden: " + aktion);
+    pruefe(items.getLength() == 0, "kein eigener Menueeintrag: Der Zweig myFinance liegt seit 0.14 im Cockpit (plugin.xml von hibiscus-auswertung)");
 
-    String icon = item.getAttribute("icon-close");
-    pruefe(icon.endsWith(".png"), "Icon ist eine PNG-Datei: " + icon);
+    // Das Cockpit oeffnet die Seite ueber diesen Klassennamen und zeigt dieses Symbol im Menue; beides muss bleiben.
+    String aktion = "hibiscus.bankimport.gui.BankimportOpen";
+    File aktionDatei = new File(root, "plugin/src/" + aktion.replace('.', '/') + ".java");
+    pruefe(aktionDatei.isFile(), "Aktion fuer das Cockpit-Menue vorhanden: " + aktion);
+    String aktionText = aktionDatei.isFile() ? new String(Files.readAllBytes(aktionDatei.toPath()), StandardCharsets.US_ASCII) : "";
+    pruefe(aktionText.contains("public class " + aktion.substring(aktion.lastIndexOf('.') + 1) + " "),
+        "Klasse heisst wie die Datei: " + aktion);
+    pruefe(aktionText.contains("implements Action"), "Aktion ist eine Action: " + aktion);
+
+    String icon = "hibiscus-bankimport.png";
     for (String sub : new String[] { "", "150/", "200/", "300/" })
-      pruefe(new File(root, "plugin/resources/img/" + sub + icon).isFile(), "Icon vorhanden: img/" + sub + icon);
+      pruefe(new File(root, "plugin/resources/img/" + sub + icon).isFile(), "Icon fuer das Cockpit-Menue vorhanden: img/" + sub + icon);
 
     String version = new String(Files.readAllBytes(new File(root, "plugin/VERSION").toPath()), StandardCharsets.US_ASCII).trim();
     pruefe(version.matches("\\d+\\.\\d+"), "VERSION hat die Form Haupt.Neben: " + version);
