@@ -1,6 +1,6 @@
 # Hibiscus-Bankimport: Konzept
 
-Stand: Version 0.9 (Cash-Seite "Banken und Depot-Cash" mit Torte, Häkchen, Drill-Down und Gesamtsumme; Kategorienbaum als Ansicht seit 0.8; der easybank-PDF-Import ist seit Depot 0.32 im Depot-Plugin; Kategorien und Händler-Merkliste folgen hier, in diesem Plugin). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
+Stand: Version 0.13 (seit 0.13 lässt sich ein Offline-Konto auf der Seite ausblenden, zum Beispiel eine von Hand geführte Bargeldkasse; die Auswahl wird in den Einstellungen von Jameica gemerkt, Hibiscus bleibt unberührt; Stand der übrigen Seite wie 0.9: Cash-Seite "Banken und Depot-Cash" mit Torte, Häkchen, Drill-Down und Gesamtsumme; Kategorienbaum als Ansicht seit 0.8; der easybank-PDF-Import ist seit Depot 0.32 im Depot-Plugin; Kategorien und Händler-Merkliste folgen hier, in diesem Plugin). Dieses Dokument beschreibt, was das Plugin werden soll. Es enthält bewusst keine persönlichen Angaben, weil das Repository öffentlich ist.
 
 ## Ziel
 

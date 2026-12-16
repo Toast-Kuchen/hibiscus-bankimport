@@ -3,6 +3,7 @@ package hibiscus.bankimport.gui;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.layout.GridData;
@@ -23,6 +24,7 @@ import de.willuhn.jameica.gui.util.TabGroup;
 import de.willuhn.jameica.hbci.gui.chart.LineChartData;
 import de.willuhn.logging.Logger;
 import de.willuhn.util.ApplicationException;
+import hibiscus.bankimport.cash.Ausgeblendet;
 import hibiscus.bankimport.cash.CashUebersicht;
 import hibiscus.bankimport.cash.CashVerteilung;
 import hibiscus.bankimport.cash.CashVerlauf;
@@ -39,7 +41,8 @@ import hibiscus.bankimport.kategorien.Kategorien;
  * Reiter seit 0.12): je Depot eine Zeile (neuester Stand), die Offline-Konten von Hibiscus mit ihrem Saldo und der Verlauf des Cash.
  * *Verteilung*: die Torte mit dem Anteil jedes Depot-Cash und jedes Offline-Kontos, mit Haekchen, Gruppen (Doppelklick oeffnet) und dem
  * Verlauf des Depot-Cash darunter (siehe {@link VerteilungSeite}). *Gespeicherte Staende*: jeder gespeicherte Stand mit Cash, Papieren und Summe.
- * Gelesen wird nur; Import und Daten gehoeren dem Depot-Plugin.
+ * Gelesen wird nur; Import und Daten gehoeren dem Depot-Plugin. Seit 0.13 kann der Nutzer ein Offline-Konto auf dieser Seite ausblenden
+ * (siehe {@link Ausgeblendet}); nur diese Auswahl wird in den Einstellungen von Jameica gemerkt.
  */
 public class CashPanel
 {
@@ -56,6 +59,7 @@ public class CashPanel
   private final KategorienBaum kategorienBaum;
   private final Label kategorienHinweis;
   private final KategorieQuelle kategorieQuelle = new HibiscusKategorien();
+  private final Ausgeblendet ausgeblendet = new Ausgeblendet(new AusgeblendetSpeicher());
 
   /** @param parent das Element, in das die Seite kommt (Gittermuster mit einer Spalte). */
   public CashPanel(Composite parent)
@@ -140,8 +144,38 @@ public class CashPanel
     this.diagramm = new Diagramm();
     tabUebersicht.addText("Das Cash der Depots kommt aus den gespeicherten St\u00e4nden des Depot-Plugins (dort wird importiert und abgerufen); "
         + "hier steht es nur zur Ansicht; ein Doppelklick auf ein Depot-Cash \u00f6ffnet die Seite des Depot-Plugins. Darunter die Offline-Konten von Hibiscus "
-        + "mit ihrem Saldo; ein Doppelklick auf ein Konto \u00f6ffnet seine Ums\u00e4tze in Hibiscus.", true);
+        + "mit ihrem Saldo; ein Doppelklick auf ein Konto \u00f6ffnet seine Ums\u00e4tze in Hibiscus. Ein Konto, das hier nicht erscheinen soll (zum Beispiel "
+        + "eine von Hand gef\u00fchrte Bargeldkasse), blendet \"Konto ausblenden\" aus: Es z\u00e4hlt hier dann nicht in Summe, Liste und Torte; in Hibiscus und "
+        + "im Cockpit bleibt es.", true);
     tabUebersicht.addPart(new Geteilt(true, new Geteilt(true, this.depotTabelle, this.kontenTabelle, 55, 45), this.diagramm, 45, 55));
+    ButtonArea kontoButtons = new ButtonArea();
+    kontoButtons.addButton(new HilfeButton("Konto ausblenden",
+        "Blendet das gew\u00e4hlte Offline-Konto auf dieser Seite aus, zum Beispiel eine von Hand gef\u00fchrte Bargeldkasse: Es z\u00e4hlt hier dann nicht mehr "
+            + "in Summe, Liste und Torte. In Hibiscus und im Cockpit \u00e4ndert sich nichts.",
+        new Action()
+        {
+          public void handleAction(Object context) throws ApplicationException
+          {
+            Object sel = kontenTabelle.getSelection();
+            if (!(sel instanceof KontoZeile))
+              throw new ApplicationException("Bitte zuerst ein Offline-Konto in der Tabelle ausw\u00e4hlen.");
+            KontoZeile k = (KontoZeile) sel;
+            if (!ausgeblendet.ausblenden(k.getKontoId()))
+              throw new ApplicationException("Dieses Konto l\u00e4sst sich nicht ausblenden (die Nummer in Hibiscus ist nicht bekannt).");
+            aktualisiere();
+          }
+        }));
+    kontoButtons.addButton(new HilfeButton("Ausgeblendete wieder zeigen",
+        "Zeigt alle ausgeblendeten Offline-Konten wieder an; sie z\u00e4hlen dann wieder in Summe, Liste und Torte.",
+        new Action()
+        {
+          public void handleAction(Object context) throws ApplicationException
+          {
+            ausgeblendet.alleZeigen();
+            aktualisiere();
+          }
+        }));
+    tabUebersicht.addButtonArea(kontoButtons);
 
     TabGroup tabVerteilung = new TabGroup(this.folder, "Verteilung", true);
     this.verteilung = new VerteilungSeite();
@@ -343,6 +377,7 @@ public class CashPanel
     }
     List<KontoZeile> konten = new ArrayList<KontoZeile>();
     int spiegelKonten = 0;
+    List<KontoZeile> versteckt = new ArrayList<KontoZeile>();
     try
     {
       konten = HibiscusDaten.offlineKonten();
@@ -350,6 +385,10 @@ public class CashPanel
       int vorher = konten.size();
       konten = SpiegelKonten.ohne(konten, SpiegelKonten.lese(HibiscusDaten.abfrage()));
       spiegelKonten = vorher - konten.size();
+      // Konten, die der Nutzer ausgeblendet hat (zum Beispiel eine von Hand gefuehrte Bargeldkasse): hier nicht zaehlen.
+      Set<Integer> nummern = this.ausgeblendet.nummern();
+      versteckt = Ausgeblendet.nur(konten, nummern);
+      konten = Ausgeblendet.ohne(konten, nummern);
     }
     catch (Exception e)
     {
@@ -377,6 +416,8 @@ public class CashPanel
     if (spiegelKonten > 0)
       teile.append(",  nicht mitgez\u00e4hlt: ").append(spiegelKonten).append(spiegelKonten == 1 ? " Konto" : " Konten")
           .append(" mit Werten aus dem Depot-Plugin");
+    if (versteckt.size() > 0)
+      teile.append(",  ausgeblendet: ").append(versteckt.size()).append(versteckt.size() == 1 ? " Konto" : " Konten");
     if (v.getImMinus().size() > 0)
       teile.append(",  Konten im Minus ").append(Formate.zahl(v.getSummeImMinus())).append(" EUR (").append(v.getImMinus().size())
           .append(v.getImMinus().size() == 1 ? " Konto, abgezogen)" : " Konten, abgezogen)");
@@ -389,6 +430,19 @@ public class CashPanel
       hinweisListe.add("In anderer W\u00e4hrung, nicht in Torte und Summe (Umrechnung folgt): " + kontenListe(v.getFremdwaehrung()) + ".");
     if (v.getKeinCash().size() > 0)
       hinweisListe.add("Kein Cash, nicht in Torte und Summe: " + kontenListe(v.getKeinCash()) + ".");
+
+    if (versteckt.size() > 0)
+    {
+      StringBuilder namen = new StringBuilder();
+      for (KontoZeile k : versteckt)
+      {
+        if (namen.length() > 0)
+          namen.append(", ");
+        namen.append(k.getName());
+      }
+      hinweisListe.add("Ausgeblendet, nicht in Summe, Liste und Torte (in Hibiscus und im Cockpit z\u00e4hlen sie weiter): " + namen
+          + ". \"Ausgeblendete wieder zeigen\" holt sie zur\u00fcck.");
+    }
 
     hinweisListe.addAll(u.getHinweise());
     boolean csv = false;
