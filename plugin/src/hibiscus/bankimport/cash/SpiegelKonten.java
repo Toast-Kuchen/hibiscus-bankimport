@@ -26,6 +26,10 @@ public final class SpiegelKonten
   public static Set<Integer> lese(DepotCashLeser.Abfrage abfrage)
   {
     Set<Integer> result = new HashSet<Integer>();
+    // Die Tabelle gibt es erst, wenn die Seiten des Depot-Plugins einmal offen waren. Vorher nachsehen: ein gescheiterter Befehl
+    // wird von Jameica als Fehler protokolliert und verhindert die automatische Sicherung beim Beenden.
+    if (!Tabellen.tabelleDa(abfrage, "hibdepot_spiegel"))
+      return result;
     try
     {
       for (Object[] z : abfrage.zeilen("select konto_id from hibdepot_spiegel"))

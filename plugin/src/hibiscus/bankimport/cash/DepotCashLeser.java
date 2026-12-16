@@ -180,17 +180,26 @@ public class DepotCashLeser
     Map<Integer, Depot> depots = new LinkedHashMap<Integer, Depot>();
 
     // Ab Version 0.25 des Depot-Plugins hat jeder Stand eine Spalte bargeld; aeltere Tabellen haben sie nicht, dann gibt es kein getrenntes Cash.
+    // Vorher nachsehen, ob es Tabelle und Spalte gibt: ein gescheiterter Befehl wird von Jameica als Fehler protokolliert und
+    // verhindert die automatische Sicherung beim Beenden (siehe Tabellen).
+    if (!Tabellen.tabelleDa(abfrage, "hibdepot_stand"))
+      throw new Exception("Tabelle hibdepot_stand fehlt");
     List<Object[]> rows;
-    boolean mitBargeld = true;
-    try
+    boolean mitBargeld = Tabellen.spalteDa(abfrage, "hibdepot_stand", "bargeld");
+    if (mitBargeld)
     {
-      rows = abfrage.zeilen("select konto_id, tag, abgerufen, quelle, waehrung, summe, bargeld from hibdepot_stand order by konto_id, tag, abgerufen");
+      try
+      {
+        rows = abfrage.zeilen("select konto_id, tag, abgerufen, quelle, waehrung, summe, bargeld from hibdepot_stand order by konto_id, tag, abgerufen");
+      }
+      catch (Exception e)
+      {
+        mitBargeld = false;
+        rows = abfrage.zeilen("select konto_id, tag, abgerufen, quelle, waehrung, summe from hibdepot_stand order by konto_id, tag, abgerufen");
+      }
     }
-    catch (Exception e)
-    {
-      mitBargeld = false;
+    else
       rows = abfrage.zeilen("select konto_id, tag, abgerufen, quelle, waehrung, summe from hibdepot_stand order by konto_id, tag, abgerufen");
-    }
     for (Object[] r : rows)
     {
       if (r[0] == null || r[1] == null)
@@ -217,7 +226,8 @@ public class DepotCashLeser
     // Namen, Bank und Quelle aus der Depot-Tabelle; fehlt sie oder ein Eintrag, bleibt "Depot <Nummer>"
     try
     {
-      for (Object[] r : abfrage.zeilen("select id, name, bank, quelle from hibdepot_depot"))
+      List<Object[]> namen = Tabellen.tabelleDa(abfrage, "hibdepot_depot") ? abfrage.zeilen("select id, name, bank, quelle from hibdepot_depot") : new ArrayList<Object[]>();
+      for (Object[] r : namen)
       {
         if (r[0] == null)
           continue;
