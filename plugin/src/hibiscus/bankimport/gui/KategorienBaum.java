@@ -9,6 +9,7 @@ import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Tree;
 import org.eclipse.swt.widgets.TreeColumn;
 
+import de.willuhn.jameica.gui.Action;
 import de.willuhn.jameica.gui.parts.TreePart;
 import de.willuhn.logging.Logger;
 import hibiscus.bankimport.kategorien.KategorieKnoten;
@@ -22,9 +23,12 @@ public class KategorienBaum extends TreePart
   private Tree swtTree = null;
   private boolean spaltenGesetzt = false;
 
-  public KategorienBaum()
+  /**
+   * @param doppelklick was ein Doppelklick auf eine Kategorie tut (der Kontext ist der {@link KategorieKnoten}); null fuer nichts.
+   */
+  public KategorienBaum(Action doppelklick)
   {
-    super(new ArrayList<KategorieKnoten>(), null);
+    super(new ArrayList<KategorieKnoten>(), doppelklick);
     this.addColumn("Kategorie", "name");
     this.addColumn("Art", "art");
     this.addColumn("Unterkategorien", "unter");
@@ -69,6 +73,20 @@ public class KategorienBaum extends TreePart
       }
     }
     return null;
+  }
+
+  /** @return die gewaehlte Kategorie oder null, wenn keine gewaehlt ist. */
+  public KategorieKnoten gewaehlt()
+  {
+    try
+    {
+      Object o = getSelection();
+      return o instanceof KategorieKnoten ? (KategorieKnoten) o : null;
+    }
+    catch (Exception e)
+    {
+      return null;
+    }
   }
 
   /**

@@ -12,6 +12,7 @@ public class KontoZeile
   private final Date saldoDatum;
   private final String waehrung;
   private final boolean zaehltAlsCash;
+  private final int kontoId;
 
   /**
    * @param name die Bezeichnung des Kontos.
@@ -35,6 +36,21 @@ public class KontoZeile
    */
   public KontoZeile(String name, String art, BigDecimal saldo, Date saldoDatum, String waehrung, boolean zaehltAlsCash)
   {
+    this(name, art, saldo, saldoDatum, waehrung, zaehltAlsCash, -1);
+  }
+
+  /**
+   * @param name die Bezeichnung des Kontos.
+   * @param art die Kontoart (zum Beispiel Kreditkartenkonto).
+   * @param saldo der Saldo oder null.
+   * @param saldoDatum der Tag des Saldos oder null.
+   * @param waehrung die Waehrung, ohne Angabe EUR.
+   * @param zaehltAlsCash false bei Konten, deren Saldo kein Cash ist (Wertpapierdepot, Darlehen, Bausparvertrag, Versicherung).
+   * @param kontoId die Nummer des Kontos in Hibiscus (zum Oeffnen seiner Umsaetze) oder -1, wenn sie nicht bekannt ist.
+   */
+  public KontoZeile(String name, String art, BigDecimal saldo, Date saldoDatum, String waehrung, boolean zaehltAlsCash, int kontoId)
+  {
+    this.kontoId = kontoId;
     this.zaehltAlsCash = zaehltAlsCash;
     this.name = name;
     this.art = art;
@@ -66,6 +82,12 @@ public class KontoZeile
   public String getWaehrung()
   {
     return this.waehrung;
+  }
+
+  /** @return die Nummer des Kontos in Hibiscus oder -1, wenn sie nicht bekannt ist. */
+  public int getKontoId()
+  {
+    return this.kontoId;
   }
 
   /** @return false bei Konten, deren Saldo kein Cash ist (Depot, Darlehen, Bausparvertrag, Versicherung); sie kommen nicht in die Torte. */

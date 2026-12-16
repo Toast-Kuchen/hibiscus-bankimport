@@ -4,11 +4,9 @@ import de.willuhn.jameica.plugin.AbstractPlugin;
 
 /**
  * Basis-Klasse des Plugins "Hibiscus-Bankimport".
- * Das Plugin laeuft neben dem unveraenderten Hibiscus. Es liest Umsatzdateien von Banken ohne brauchbare
- * Schnittstelle (FinTS) und legt die Buchungen als Umsaetze auf einem Offline-Konto in Hibiscus an, damit
- * Kategorien, Auswertung und Steuer sie wie andere Umsaetze behandeln. Zugangsdaten der Banken sind nie im Spiel.
- *
- * Stand "Huelle": Menuepunkt und Platzhalterseite, noch ohne Funktion (siehe docs/KONZEPT.md).
+ * Das Plugin laeuft neben dem unveraenderten Hibiscus und zeigt das Cash aller Depots (aus den gespeicherten Staenden des
+ * Depot-Plugins) und aller Offline-Konten von Hibiscus an einer Stelle, dazu den Kategoriebaum von Hibiscus. Es schreibt nichts;
+ * Importe von Umsatzdateien liegen im Depot-Plugin. Zugangsdaten der Banken sind nie im Spiel (siehe docs/KONZEPT.md).
  */
 public class BankimportPlugin extends AbstractPlugin
 {

@@ -113,7 +113,8 @@ public class CashPanel
     {
       public void handleAction(Object context) throws ApplicationException
       {
-        // Nichts: die Zeilen sind nur zur Ansicht.
+        // Doppelklick: die Seite des Depot-Plugins (sie nimmt kein einzelnes Depot entgegen).
+        HibiscusDaten.depotOeffnen();
       }
     });
     this.depotTabelle.setSummary(false);
@@ -130,11 +131,13 @@ public class CashPanel
     {
       public void handleAction(Object context) throws ApplicationException
       {
-        // Nichts: die Zeilen sind nur zur Ansicht.
+        // Doppelklick: die Ums\u00e4tze des Offline-Kontos in Hibiscus.
+        if (context instanceof KontoZeile)
+          HibiscusDaten.umsaetzeOeffnen(((KontoZeile) context).getKontoId());
       }
     });
     this.kontenTabelle.setSummary(false);
-    this.kontenTabelle.addColumn("Offline-Konto (Import)", "name");
+    this.kontenTabelle.addColumn("Offline-Konto", "name");
     this.kontenTabelle.addColumn("Art", "art");
     this.kontenTabelle.addColumn("Saldo", "saldo", new Formate.ZahlFormatter());
     this.kontenTabelle.addColumn("Stand vom", "saldoDatum", new Formate.DatumFormatter());
@@ -142,7 +145,8 @@ public class CashPanel
 
     this.diagramm = new Diagramm();
     tabUebersicht.addText("Das Cash der Depots kommt aus den gespeicherten St\u00e4nden des Depot-Plugins (dort wird importiert und abgerufen); "
-        + "hier steht es nur zur Ansicht. Darunter die Offline-Konten von Hibiscus, auf die der Bankimport schreibt.", true);
+        + "hier steht es nur zur Ansicht; ein Doppelklick auf ein Depot-Cash \u00f6ffnet die Seite des Depot-Plugins. Darunter die Offline-Konten von Hibiscus "
+        + "mit ihrem Saldo; ein Doppelklick auf ein Konto \u00f6ffnet seine Ums\u00e4tze in Hibiscus.", true);
     tabUebersicht.addPart(new Geteilt(true, new Geteilt(true, this.depotTabelle, this.kontenTabelle, 55, 45), this.diagramm, 45, 55));
 
     TabGroup tabStaende = new TabGroup(this.folder, "Gespeicherte St\u00e4nde", true);
@@ -169,14 +173,44 @@ public class CashPanel
 
     TabGroup tabKategorien = new TabGroup(this.folder, "Kategorien", true);
     tabKategorien.addText("Die Kategorien aus Hibiscus (Einstellungen: Umsatzkategorien), so wie sie dort jetzt stehen. Es gibt nur diesen einen Baum f\u00fcr alle "
-        + "Plugins; hier wird er nur gelesen, ge\u00e4ndert wird er in Hibiscus. Die Zuordnung von Buchungen und H\u00e4ndlern zu Kategorien folgt sp\u00e4ter.", true);
+        + "Plugins; hier wird er nur gelesen, ge\u00e4ndert wird er in Hibiscus. \"Neue Kategorie ...\" und ein Doppelklick auf eine Kategorie (oder "
+        + "\"In Hibiscus \u00f6ffnen\") \u00f6ffnen dazu die Maske von Hibiscus; danach \"Kategorien neu einlesen\". Die Zuordnung von Buchungen und "
+        + "H\u00e4ndlern zu Kategorien folgt sp\u00e4ter.", true);
     this.kategorienHinweis = new Label(tabKategorien.getComposite(), SWT.WRAP);
     GridData kd = new GridData(GridData.FILL_HORIZONTAL);
     kd.widthHint = 400;
     this.kategorienHinweis.setLayoutData(kd);
-    this.kategorienBaum = new KategorienBaum();
+    this.kategorienBaum = new KategorienBaum(new Action()
+    {
+      public void handleAction(Object context) throws ApplicationException
+      {
+        if (context instanceof KategorieKnoten)
+          HibiscusDaten.kategorieOeffnen(Integer.valueOf(((KategorieKnoten) context).getId()));
+      }
+    });
     tabKategorien.addPart(this.kategorienBaum);
     ButtonArea katButtons = new ButtonArea();
+    katButtons.addButton(new HilfeButton("Neue Kategorie ...",
+        "\u00d6ffnet in Hibiscus die Maske f\u00fcr eine neue Kategorie. Angelegt wird sie dort; danach hier \"Kategorien neu einlesen\".",
+        new Action()
+        {
+          public void handleAction(Object context) throws ApplicationException
+          {
+            HibiscusDaten.kategorieOeffnen(null);
+          }
+        }));
+    katButtons.addButton(new HilfeButton("In Hibiscus \u00f6ffnen",
+        "\u00d6ffnet die gew\u00e4hlte Kategorie in Hibiscus zum Bearbeiten (wie ein Doppelklick auf die Kategorie).",
+        new Action()
+        {
+          public void handleAction(Object context) throws ApplicationException
+          {
+            KategorieKnoten k = kategorienBaum.gewaehlt();
+            if (k == null)
+              throw new ApplicationException("Bitte zuerst eine Kategorie in der Liste ausw\u00e4hlen.");
+            HibiscusDaten.kategorieOeffnen(Integer.valueOf(k.getId()));
+          }
+        }));
     katButtons.addButton(new HilfeButton("Kategorien neu einlesen",
         "Liest den Kategoriebaum frisch aus Hibiscus, zum Beispiel nachdem dort eine Kategorie angelegt, umbenannt oder verschoben wurde.",
         new Action()

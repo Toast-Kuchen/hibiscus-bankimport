@@ -5,7 +5,7 @@
         xsi:schemaLocation="http://www.willuhn.de/schema/jameica-plugin http://www.willuhn.de/schema/jameica-plugin-1.2.xsd"
         name="hibiscus.bankimport" version="0.1.0" class="hibiscus.bankimport.BankimportPlugin">
 
-  <description>Hibiscus - Banken und Depot-Cash: Cash aller Depots und Offline-Konten an einer Stelle; Import von Umsatzdateien von Banken ohne FinTS in Vorbereitung.</description>
+  <description>Hibiscus - Banken und Depot-Cash: Cash aller Depots und Offline-Konten an einer Stelle, dazu der Kategoriebaum von Hibiscus. Nur Anzeige; die Importe liegen im Depot-Plugin.</description>
   <url>https://toast-kuchen.github.io/hibiscus-bankimport/hibiscus.bankimport/hibiscus.bankimport.zip</url>
   <homepage validate="true">https://toast-kuchen.github.io/hibiscus-bankimport/</homepage>
   <license>GPL v2</license>

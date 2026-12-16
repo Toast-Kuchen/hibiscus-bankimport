@@ -69,6 +69,9 @@ public class VerteilungTest
 
   public static void main(String[] args) throws Exception
   {
+    // Die Nummer des Kontos in Hibiscus (fuer den Doppelklick auf ein Offline-Konto): ohne Angabe -1, sonst die gegebene
+    pruefe("KontoZeile ohne Nummer: -1", new KontoZeile("Beispielkonto", "Girokonto", new BigDecimal("1.00"), new Date(), "EUR", true).getKontoId() == -1);
+    pruefe("KontoZeile mit Nummer", new KontoZeile("Beispielkonto", "Girokonto", new BigDecimal("1.00"), new Date(), "EUR", true, 4711).getKontoId() == 4711);
     List<Object[]> st = new ArrayList<Object[]>();
     List<Object[]> dp = new ArrayList<Object[]>();
     // Depot A: 412.34 Cash; Depot B: 175.55 Cash (neuester Abruf zaehlt); Depot C: Cash 0; Depot D: Cash nicht trennbar; Depot E: Dollar
