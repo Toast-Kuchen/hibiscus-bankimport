@@ -39,7 +39,9 @@ javac -nowarn -encoding ISO-8859-1 --release 11 -cp "$H2" -d "$OUT" \
   "$ROOT/test/hibiscus/bankimport/cash/AusgeblendetTest.java" \
   "$ROOT/test/hibiscus/bankimport/cash/TabellenTest.java" \
   "$ROOT/test/hibiscus/bankimport/kategorien/KategorienTest.java" \
-  "$ROOT/test/hibiscus/bankimport/gui/HilfeTest.java"
+  "$ROOT/plugin/src/hibiscus/bankimport/gui/HilfeText.java" \
+  "$ROOT/test/hibiscus/bankimport/gui/HilfeTest.java" \
+  "$ROOT/test/hibiscus/bankimport/gui/HilfeTextTest.java"
 
 java -cp "$OUT" hibiscus.bankimport.HuelleTest "$ROOT"
 java -cp "$OUT:$H2" hibiscus.bankimport.cash.CashTest
@@ -49,4 +51,5 @@ java -cp "$OUT:$H2" hibiscus.bankimport.cash.SpiegelTest
 java -cp "$OUT" hibiscus.bankimport.cash.AusgeblendetTest
 java -cp "$OUT:$H2" hibiscus.bankimport.cash.TabellenTest
 java -cp "$OUT" hibiscus.bankimport.kategorien.KategorienTest
+java -cp "$OUT" hibiscus.bankimport.gui.HilfeTextTest
 java -cp "$OUT" hibiscus.bankimport.gui.HilfeTest "$ROOT/plugin/src/hibiscus/bankimport/gui"
